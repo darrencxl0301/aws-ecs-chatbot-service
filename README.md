@@ -1,7 +1,7 @@
-# aws-ecs-rag-chatbot
+# aws-ecs-chatbot-service
 
-**A RAG chatbot built to show how a service is deployed, secured, delivered, monitored and recovered on AWS.**
-The application is deliberately small. The engineering around it is the point: containers on ECS Fargate, PostgreSQL on RDS with tested backups and tuned queries, Terraform, GitHub Actions with OIDC, Secrets Manager, CloudWatch and automatic rollback.
+**A small chat API used to show how a service is deployed, secured, delivered, monitored and recovered on AWS.**
+The application is deliberately minimal. The engineering around it is the point: containers on ECS Fargate, PostgreSQL on RDS with tested backups and tuned queries, Terraform, GitHub Actions with OIDC, Secrets Manager, CloudWatch and automatic rollback.
 
 > **Status: design phase.** Every capability below carries one of four labels, so a reader can always tell what was built in this repository and what is knowledge from elsewhere:
 > ✅ deployed here, with evidence in `docs/evidence/` · 🧪 practised in AWS Academy labs, not re-deployed here · 📐 design only · ⬜ planned
@@ -10,19 +10,21 @@ The application is deliberately small. The engineering around it is the point: c
 
 I completed the AWS Academy [Cloud Foundations](https://www.credly.com/go/Gow439Yi) (20 hours) and [Cloud Architecting](https://www.credly.com/go/iNZ3rhz2) (60 hours) programmes, with badges issued in January 2025. These are AWS Academy course badges, not AWS Certification exams, and the labs behind them run in sandboxed environments. This repository turns that background into one end-to-end, production-style project, and the status table below separates what is deployed and evidenced here from what I have practised only in labs.
 
+**What this project is not:** an AI showcase. The service calls an LLM through a thin provider interface (a free `mock` provider by default, `openai` for demos) and has no retrieval or model code. My machine-learning work is in my [other repositories](https://github.com/darrencxl0301).
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-    User(["User / Browser"]) -->|"HTTP(S)"| ALB["Application Load Balancer"]
+    User(["User / browser / curl"]) -->|"HTTP(S)"| ALB["Application Load Balancer"]
 
     subgraph VPC["VPC, 2 Availability Zones"]
-        ALB --> SVC["ECS Fargate service<br/>FastAPI + static UI"]
-        SVC -->|"SQL + pgvector, SG-restricted"| RDS[("RDS PostgreSQL<br/>private subnets")]
+        ALB --> SVC["ECS Fargate service<br/>FastAPI container"]
+        SVC -->|"SQL, SG-restricted"| RDS[("RDS PostgreSQL<br/>private subnets")]
     end
 
-    SVC -->|"original documents"| S3[("S3")]
-    SVC -->|"chat + embeddings"| LLM{{"OpenAI API or Amazon Bedrock"}}
+    SVC -->|"uploaded files"| S3[("S3")]
+    SVC -->|"chat completions"| LLM{{"OpenAI API<br/>or mock provider"}}
     SM["Secrets Manager"] -.->|"injected at task start"| SVC
     SVC -->|"logs + custom metrics"| CW["CloudWatch"]
     RDS -->|"metrics + Performance Insights"| CW
@@ -43,18 +45,17 @@ flowchart LR
 | CI/CD | Pull request checks, build and push to ECR, database migrations as a pipeline step, deploy with smoke test | [Architecture](docs/architecture.md) section 7 |
 | Infrastructure as code | Everything created and destroyed by Terraform | `infrastructure/terraform/` |
 | Monitoring and reliability | CloudWatch dashboard and alarms (app, ALB, database), health checks, timeouts and retries, automatic rollback | [Architecture](docs/architecture.md) sections 8, 9 |
-| Cost awareness | No NAT Gateway, no OpenSearch Serverless, teardown after every session, documented trade-offs | [Architecture](docs/architecture.md) sections 11, 12 |
+| Cost awareness | No NAT Gateway, teardown after every session, free mock provider for tests and load tests, documented trade-offs | [Architecture](docs/architecture.md) sections 11, 12 |
 
 ## Tech stack
 
 | Area | Choice |
 |---|---|
 | Backend | Python, FastAPI, Alembic migrations |
-| Frontend | Minimal static chat and upload page served by FastAPI |
-| Database | Amazon RDS for PostgreSQL with pgvector (chat history, documents, vectors) |
+| Database | Amazon RDS for PostgreSQL |
 | Compute | Docker, Amazon ECR, Amazon ECS on Fargate, Application Load Balancer |
-| Storage | Amazon S3 (original documents) |
-| LLM | OpenAI API by default, Amazon Bedrock as an alternative provider |
+| Storage | Amazon S3 (uploaded files) |
+| LLM access | Provider interface: `mock` (default) and `openai` |
 | Secrets and identity | AWS Secrets Manager, IAM roles, GitHub OIDC |
 | Observability | CloudWatch Logs, metrics, dashboard, alarms (SNS email), RDS Performance Insights |
 | IaC and delivery | Terraform, GitHub Actions |
@@ -63,7 +64,7 @@ flowchart LR
 
 | Capability | Status | Evidence |
 |---|---|---|
-| Local app with Docker Compose (app + PostgreSQL) | ⬜ planned | |
+| Local app with Docker Compose (app + PostgreSQL) and tests | ⬜ planned | |
 | Terraform: network, ECR, ECS, ALB, RDS, S3, IAM | ⬜ planned | |
 | Deployed on ECS Fargate, reachable via ALB | ⬜ planned | |
 | RDS PostgreSQL in private subnets, schema applied by migrations | ⬜ planned | |
@@ -74,7 +75,7 @@ flowchart LR
 | Point-in-time recovery drill with measured RTO and RPO | ⬜ planned | |
 | Query tuning with `EXPLAIN ANALYZE` before and after | ⬜ planned | |
 | CloudWatch dashboard and alarms | ⬜ planned | |
-| Autoscaling (target tracking) | ⬜ planned | |
+| Autoscaling (target tracking), shown with a load test | ⬜ planned | |
 | Automatic rollback via ECS deployment circuit breaker | ⬜ planned | |
 | HTTPS (needs a domain and ACM certificate) | ⬜ optional | |
 | User authentication | ❌ out of scope for v1 | |
@@ -83,15 +84,13 @@ flowchart LR
 ## Repository layout (target)
 
 ```text
-aws-ecs-rag-chatbot/
+aws-ecs-chatbot-service/
 ├── backend/
 │   ├── api/            # FastAPI routes, /healthz, /readyz
-│   ├── rag/            # chunking, embedding, retrieval
-│   ├── providers/      # LLM provider interface (OpenAI, Bedrock)
+│   ├── providers/      # LLM provider interface (mock, openai)
 │   └── tests/
 ├── db/
 │   └── migrations/     # Alembic versions
-├── frontend/           # static chat and upload page
 ├── infrastructure/
 │   └── terraform/      # modules: network, ecr, alb, ecs, rds, s3, iam, monitoring
 ├── scripts/
@@ -113,14 +112,13 @@ aws-ecs-rag-chatbot/
 
 | # | Milestone | Done when |
 |---|---|---|
-| M1 | App and PostgreSQL run locally in Docker Compose | Upload a document, ask a question, get a grounded answer |
+| M1 | App and PostgreSQL run locally in Docker Compose | `POST /chat` stores and returns a conversation; tests pass |
 | M2 | First manual deploy: RDS and ECS Fargate by hand | Public ALB URL answers; the moving parts are understood |
 | M3 | Everything in Terraform | `terraform apply` builds it, `terraform destroy` removes it |
 | M4 | CI/CD with OIDC and migrations | A push to main updates the running service with no manual step |
-| M5 | Observability and reliability | Dashboard, alarms, health checks, autoscaling, a demonstrated rollback |
-| M6 | Database drills | Role verification, PITR and snapshot restore timed, tuning experiments recorded |
+| M5 | Observability and reliability | Dashboard, alarms, health checks, autoscaling under load, a demonstrated rollback |
+| M6 | Database drills (optional) | Role verification, PITR and snapshot restore timed, tuning experiments recorded |
 | M7 | Evidence and write-up | Screenshots, workflow runs, demo video, cost notes |
-| Optional | Event-driven ingestion pipeline | S3 → Lambda → EventBridge, with the NAT cost trade-off documented |
 
 ## Run locally
 

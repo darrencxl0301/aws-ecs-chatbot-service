@@ -2,19 +2,26 @@
 
 > Design document. Nothing here is claimed as implemented until it is marked ✅ in the README status table with evidence.
 
+## 0. Scope
+
+The application is **deliberately minimal**: a small FastAPI chat service that stores conversations in PostgreSQL and accepts file uploads. The point of the project is everything around it: packaging, networking, identity, delivery, monitoring, recovery and cost control on AWS.
+
+- **No retrieval or ML features are built here.** Machine-learning work lives in my other repositories.
+- **LLM access goes through a provider interface** with two implementations: `mock` (deterministic, free, used by default in CI, local runs and load tests) and `openai` (used for demos, key from Secrets Manager).
+
 ## 1. Overview
 
 ```mermaid
 flowchart LR
-    User(["User / Browser"]) -->|"HTTP(S)"| ALB["Application Load Balancer"]
+    User(["User / browser / curl"]) -->|"HTTP(S)"| ALB["Application Load Balancer"]
 
     subgraph VPC["VPC, 2 Availability Zones"]
-        ALB --> SVC["ECS Fargate service<br/>FastAPI + static UI"]
-        SVC -->|"SQL + pgvector, SG-restricted"| RDS[("RDS PostgreSQL<br/>private subnets")]
+        ALB --> SVC["ECS Fargate service<br/>FastAPI container"]
+        SVC -->|"SQL, SG-restricted"| RDS[("RDS PostgreSQL<br/>private subnets")]
     end
 
-    SVC -->|"original documents"| S3[("S3")]
-    SVC -->|"chat + embeddings"| LLM{{"OpenAI API or Amazon Bedrock"}}
+    SVC -->|"uploaded files"| S3[("S3")]
+    SVC -->|"chat completions"| LLM{{"OpenAI API<br/>or mock provider"}}
     SM["Secrets Manager"] -.->|"injected at task start"| SVC
     SVC -->|"logs + custom metrics"| CW["CloudWatch"]
     RDS -->|"metrics + Performance Insights"| CW
@@ -25,32 +32,33 @@ flowchart LR
     ECR -.->|"image pull"| SVC
 ```
 
-## 2. Request and data flows
+## 2. API and data flows
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /healthz` | Liveness; used by the ALB |
+| `GET /readyz` | Readiness; checks the database; used by the post-deploy smoke test |
+| `POST /chat` | Send a message in a session and get a reply |
+| `GET /sessions/{id}/messages` | Read conversation history |
+| `POST /files`, `GET /files` | Upload a file to S3 and list uploaded files |
 
 **Chat request**
-1. Browser sends the question to `POST /chat` through the ALB.
-2. The service embeds the question and runs a cosine-similarity query against `chunks.embedding` (pgvector) to get the top-k chunks.
-3. It builds a prompt from those chunks and calls the LLM provider.
-4. The answer and its source chunks are returned and the turn is written to `messages`.
+1. Browser or client sends `POST /chat` through the ALB.
+2. The service loads recent messages for the session from PostgreSQL and calls the configured provider with a timeout.
+3. User and assistant messages are stored with token counts, and the reply is returned.
 
-**Document ingestion**
-1. `POST /documents` stores the original file in S3 under `documents/` and inserts a `documents` row with `status = pending`.
-2. A background task inside the service chunks the text, creates embeddings and inserts rows into `chunks`, then sets `status = ready` (or `failed` with the error). The step is idempotent, and rows left `pending` after a restart are picked up again at startup.
-3. Because the vectors live in the database, every task sees new content immediately. There is no index file to distribute.
-
-**Why ingestion is not a Lambda in v1:** a Lambda inside the VPC needs a NAT Gateway or VPC endpoints to reach the LLM API, and a Lambda outside the VPC cannot reach the private database. An S3 → Lambda → EventBridge pipeline is a stretch goal that comes with that cost.
+**File upload**
+1. `POST /files` writes the object to S3 under `uploads/` using the task role (no stored keys) and records metadata in the database.
 
 ## 3. Data model (PostgreSQL)
 
 ```text
-documents(id, filename, s3_key, status, error, created_at)
-chunks(id, document_id → documents, chunk_index, content, embedding vector(1536))
 sessions(id, created_at)
 messages(id, session_id → sessions, role, content, tokens_in, tokens_out, created_at)
+files(id, filename, s3_key, size_bytes, created_at)
 ```
 
-- Indexes: HNSW on `chunks.embedding` (cosine), B-tree on `chunks(document_id)` and on `messages(session_id, created_at)`.
-- The embedding dimension is fixed by the embedding model (1536 for OpenAI `text-embedding-3-small`). Switching to a model with a different dimension means re-embedding.
+- Indexes: composite B-tree on `messages(session_id, created_at)`.
 - Schema changes go through versioned migrations (Alembic) run by the pipeline, never by hand.
 
 ## 4. Components
@@ -60,8 +68,8 @@ messages(id, session_id → sessions, role, content, tokens_in, tokens_out, crea
 | ECS Fargate service | Runs the FastAPI container | 1 to 3 tasks, rolling deployment |
 | ALB | Public entry point and health-based routing | Health check on `/healthz` |
 | ECR | Image registry | Scan on push, lifecycle policy keeps recent images |
-| RDS PostgreSQL | Relational data and vector search (pgvector) | Private subnets, encrypted, automated backups. Details in [dba-runbook.md](dba-runbook.md) |
-| S3 | Original documents | Private, encrypted, public access blocked, versioning on |
+| RDS PostgreSQL | Conversations and file metadata | Private subnets, encrypted, automated backups. Details in [dba-runbook.md](dba-runbook.md) |
+| S3 | Uploaded files | Private, encrypted, public access blocked, versioning on |
 | Secrets Manager | LLM API key, app database credentials, RDS-managed master secret | Injected through task definitions |
 | CloudWatch | Logs, metrics, dashboard, alarms | Custom metrics emitted as structured logs |
 | SNS | Alarm notification | Email subscription |
@@ -84,7 +92,7 @@ messages(id, session_id → sessions, role, content, tokens_in, tokens_out, crea
 |---|---|---|
 | GitHub deploy role (OIDC) | Assumed by Actions | Push to one ECR repo, register task definitions, run the migration task, update one ECS service, `iam:PassRole` for the task roles only. Trust policy restricted to this repository and the `main` branch |
 | Service execution role | Used by ECS to start the app task | Pull from ECR, write logs, read the LLM key secret and the app database secret only |
-| Service task role | Used by the application code | Read/write specific S3 prefix, `bedrock:InvokeModel` for chosen models only if Bedrock is enabled |
+| Service task role | Used by the application code | Read/write the `uploads/` prefix of one S3 bucket |
 | Migration execution role | Used by the one-off migration task | Pull from ECR, write logs, read the RDS-managed master secret. The running service cannot read it |
 
 Database
@@ -92,7 +100,7 @@ Database
 - Encrypted at rest, TLS enforced with `rds.force_ssl`, not publicly accessible, master password managed by RDS in Secrets Manager so it never appears in Terraform state or the repository.
 
 Other controls
-- The LLM key lives only in Secrets Manager. `.env` is git-ignored and secret scanning with push protection is enabled on the repository.
+- The LLM key lives only in Secrets Manager and has a spend limit set on the provider side. `.env` is git-ignored and secret scanning with push protection is enabled on the repository.
 - S3: block public access, default encryption, bucket policy denying non-TLS requests.
 - Container runs as a non-root user; image scanned on push.
 - Terraform state in a private, versioned S3 bucket with locking enabled.
@@ -100,7 +108,7 @@ Other controls
 
 ## 7. CI/CD
 
-**Pull request (`ci.yml`)**: lint, unit tests against a real PostgreSQL with pgvector (service container), Docker build, `terraform fmt`, `validate` and `plan` (plan output posted to the PR).
+**Pull request (`ci.yml`)**: lint, unit tests against a real PostgreSQL (service container) using the mock provider, Docker build, `terraform fmt`, `validate` and `plan` (plan output posted to the PR).
 
 **Push to `main` (`deploy.yml`)**
 1. Assume the deploy role through OIDC.
@@ -121,7 +129,7 @@ Infrastructure changes (`terraform apply`) are a manual `workflow_dispatch` with
 | Application logs | `awslogs` driver to CloudWatch Logs, JSON format with request id | Debugging, audit |
 | CPU and memory | ECS service metrics | Capacity and autoscaling |
 | Request count, 5xx, p95 latency | ALB metrics | User-facing health |
-| LLM latency, LLM errors, tokens in/out, retrieval latency | Custom metrics via CloudWatch Embedded Metric Format (structured log lines, no extra IAM) | AI-specific behaviour and cost |
+| LLM latency, LLM errors, tokens in/out | Custom metrics via CloudWatch Embedded Metric Format (structured log lines, no extra IAM) | Dependency health and cost |
 | RDS CPU, FreeableMemory, FreeStorageSpace, DatabaseConnections, Read/Write latency | RDS metrics | Database health |
 | Top SQL and wait events | RDS Performance Insights, `pg_stat_statements` | Query-level diagnosis |
 
@@ -133,18 +141,18 @@ Alarms (initial thresholds, to be tuned from real traffic): ALB 5xx rate, p95 ta
 - **Rollback:** ECS deployment circuit breaker with rollback enabled; a bad release is demonstrated deliberately and captured as evidence.
 - **Timeouts and retries:** LLM calls have a hard timeout; retries use exponential backoff with jitter and only for 429 and 5xx responses. Transient database errors are retried briefly. After the budget is spent the API returns a clear 503, not a hang.
 - **Connection management:** a small pool per task with pre-ping, sized so that the maximum number of tasks cannot exhaust `max_connections` on the chosen instance class.
-- **Autoscaling:** target tracking on CPU, minimum 1 and maximum 3 tasks. Load tested once to show scale-out.
+- **Autoscaling:** target tracking on CPU, minimum 1 and maximum 3 tasks. Load tested once against the mock provider (so the test costs nothing in LLM usage) to show scale-out.
 - **Graceful shutdown:** the container handles SIGTERM and the ALB deregistration delay is set so in-flight requests complete during deploys.
 - **Database recovery:** automated backups with point-in-time recovery, rehearsed with a timed restore drill (see runbook). Multi-AZ is documented as the production design and not deployed.
 
 ## 10. Infrastructure as code
 
-Terraform modules: `network`, `ecr`, `alb`, `ecs`, `rds`, `s3`, `iam`, `monitoring`. A single `dev` environment is deployed. A `prod` variable file may exist as a design but is not deployed unless stated in the README.
+Terraform modules: `network`, `ecr`, `alb`, `ecs`, `rds`, `s3`, `iam`, `monitoring`. A single `dev` environment is deployed. A `prod` variable file may exist as a design but is not deployed unless stated in the README. The dev environment runs the `mock` provider by default; a variable switches it to `openai` for demos.
 
 ## 11. Cost and teardown
 
-- Hourly or monthly items: ALB, Fargate tasks, the RDS instance with its storage and backups.
-- No NAT Gateway and no OpenSearch Serverless, deliberately.
+- Hourly or monthly items: ALB, Fargate tasks, the RDS instance with its storage and backups. LLM usage is negligible because the default provider is the mock.
+- No NAT Gateway, deliberately.
 - An AWS budget alert is created first. After every session run `terraform destroy`. A stopped RDS instance is only paused temporarily, so destroy rather than stop.
 - The point-in-time restore drill creates a second instance; delete it as soon as the drill is recorded.
 - Real figures from Cost Explorer will be recorded here after deployment.
@@ -153,11 +161,12 @@ Terraform modules: `network`, `ecr`, `alb`, `ecs`, `rds`, `s3`, `iam`, `monitori
 
 | Decision | Alternatives considered | Reason |
 |---|---|---|
+| Minimal application, no retrieval features | Full RAG pipeline | The goal is to demonstrate deployment and operations. Application depth would add scope without adding evidence of cloud skills |
+| `mock` and `openai` providers | One hard-wired provider | CI, local runs and load tests are free and deterministic; the real provider is a configuration switch |
 | ECS Fargate | EKS, Lambda, App Runner, EC2 + Nginx | Shows containers, networking, IAM, autoscaling and deployments without cluster operations overhead. EKS would be a later extension, not part of v1 |
-| RDS PostgreSQL with pgvector for relational data and vectors | S3-hosted index, OpenSearch Serverless, DynamoDB | One database to operate and back up, consistent view across tasks, and it gives real administration work to demonstrate (backup, tuning, roles). Costs an always-on instance, accepted because the environment is destroyed after use |
+| RDS PostgreSQL | DynamoDB, SQLite on EFS | The most common relational database in practice, and it gives real administration work to demonstrate (backup, tuning, roles). Costs an always-on instance, accepted because the environment is destroyed after use |
 | Single-AZ dev instance | Multi-AZ, Aurora | Keeps cost low; Multi-AZ documented as the production design |
 | Migrations as a one-off ECS task in the pipeline | Run on app startup, manual | Keeps DDL out of the running service, lets the service role have no DDL rights, and fails the pipeline early |
-| LLM provider interface (OpenAI, Bedrock) | One hard-wired provider | Default uses an API key from Secrets Manager; Bedrock path uses the task role and needs no key. Switching is configuration |
 | Tasks in public subnets, locked to ALB | Private subnets with NAT | Removes NAT cost; risk is limited by the security group. Production variant documented |
 | GitHub OIDC | IAM user access keys in GitHub Secrets | No long-lived credentials; trust limited to repository and branch |
 | Manual Terraform apply | Auto-apply on merge | Prevents unreviewed infrastructure and IAM changes |
@@ -166,18 +175,17 @@ Terraform modules: `network`, `ecr`, `alb`, `ecs`, `rds`, `s3`, `iam`, `monitori
 ## 13. Known limitations and future work
 
 - Single region, single environment deployed, single-AZ database.
-- No end-user authentication; no per-user document isolation.
-- Ingestion runs inside the API process; a dedicated worker or a Lambda pipeline is future work.
-- Changing the embedding model requires re-embedding all chunks.
-- Future: HTTPS with a custom domain, Cognito, WAF, private subnets with VPC endpoints, Multi-AZ and cross-region snapshot copy, EKS variant of the same image.
+- No end-user authentication and no per-user data isolation.
+- The application is a demonstration workload, not a product.
+- Future: HTTPS with a custom domain, Cognito, WAF, private subnets with VPC endpoints, Multi-AZ and cross-region snapshot copy, Bedrock as a third provider using the task role, an EKS variant of the same image.
 
 ## 14. Evidence checklist
 
 Collected in `docs/evidence/` as each item is completed:
 
-- [ ] Local run with Docker Compose (app and PostgreSQL)
+- [ ] Local run with Docker Compose (app and PostgreSQL) and passing tests
 - [ ] `terraform apply` output and the resources in the AWS console
-- [ ] ALB URL answering a grounded question
+- [ ] ALB URL answering a chat request
 - [ ] Successful GitHub Actions run (CI and deploy, including the migration step)
 - [ ] Secret injected without appearing in the repository or logs
 - [ ] Database roles and privileges verified (app role cannot run DDL)

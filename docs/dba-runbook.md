@@ -1,6 +1,6 @@
 # Database Administration Runbook
 
-PostgreSQL on Amazon RDS for the chatbot platform. This document is both the operating guide and the place where measured results are recorded.
+PostgreSQL on Amazon RDS for the chatbot service. This document is both the operating guide and the place where measured results are recorded.
 
 > Every results table below starts as **TO MEASURE**. A number is only filled in after the drill has actually been run, and the raw output goes into `docs/evidence/`.
 
@@ -8,7 +8,7 @@ PostgreSQL on Amazon RDS for the chatbot platform. This document is both the ope
 
 | Setting | Dev value | Production design |
 |---|---|---|
-| Engine | PostgreSQL (recent major version with pgvector support) | Same |
+| Engine | PostgreSQL, a current major version | Same |
 | Instance class | Small burstable class | Sized from measured load |
 | Storage | General purpose SSD, encrypted, storage autoscaling on | Same |
 | Availability | Single-AZ | Multi-AZ |
@@ -22,7 +22,7 @@ Custom parameter group (never edit the default one)
 - `shared_preload_libraries` includes `pg_stat_statements` (static parameter, needs a reboot)
 - `log_min_duration_statement` set to capture slow queries
 - `rds.force_ssl = 1`
-- Extensions created by the migration: `vector`, `pg_stat_statements`
+- Extension created by the migration: `pg_stat_statements`
 
 ## 2. Roles and privileges
 
@@ -61,20 +61,20 @@ Notes to record after the drill: what the restored instance does not inherit (fo
 ## 4. Performance tuning
 
 **Method**
-- `scripts/seed_bench.py` generates a large synthetic dataset (many thousands of chunks with random embeddings, and a large `messages` table) so that differences are measurable. The dataset size and instance class are recorded with the results, because they limit what the benchmark can show.
+- `scripts/seed_bench.py` generates a large synthetic `messages` table so that differences are measurable. The dataset size and instance class are recorded with the results, because they limit what the benchmark can show.
 - Use `EXPLAIN (ANALYZE, BUFFERS)` before and after each change; use `pg_stat_statements` and Performance Insights to find the slowest and most frequent queries first.
 
 **Experiments**
 
 | # | Query | Change | Before | After |
 |---|---|---|---|---|
-| 1 | Top-k vector similarity on `chunks` | Sequential scan vs HNSW index | **TO MEASURE** | **TO MEASURE** |
-| 2 | Same query | `hnsw.ef_search` trade-off: latency vs recall (recall measured against exact search) | **TO MEASURE** | **TO MEASURE** |
-| 3 | Latest messages for a session | Add composite index on `(session_id, created_at)` | **TO MEASURE** | **TO MEASURE** |
-| 4 | Chunks by document | Index on `chunks(document_id)` and effect on delete cascades | **TO MEASURE** | **TO MEASURE** |
-| 5 | Worst query found in `pg_stat_statements` | Rewrite or index, whichever the plan calls for | **TO MEASURE** | **TO MEASURE** |
+| 1 | Latest messages for a session | Sequential scan vs composite index on `(session_id, created_at)` | **TO MEASURE** | **TO MEASURE** |
+| 2 | Token usage per day (aggregation over `messages`) | Index or rewrite, whichever the plan calls for | **TO MEASURE** | **TO MEASURE** |
+| 3 | Worst query found in `pg_stat_statements` | Rewrite or index | **TO MEASURE** | **TO MEASURE** |
+| 4 | Bulk delete of old messages | Effect on table bloat and autovacuum | **TO MEASURE** | **TO MEASURE** |
+| 5 | Connection pool size per task | Throughput and latency at 1, 2 and 3 tasks | **TO MEASURE** | **TO MEASURE** |
 
-Also record: index build time and size, `autovacuum` behaviour on the busiest table, and the effect of connection pool size on throughput.
+Also record: index build time and size, and how the chosen instance class limits the benchmark.
 
 ## 5. Monitoring and alerting
 
@@ -83,7 +83,7 @@ Also record: index build time and size, `autovacuum` behaviour on the busiest ta
 | CPU utilisation high | Query load or missing index |
 | Free storage space low | Growth, bloat, or runaway logging |
 | Database connections high | Pool misconfiguration or too many tasks |
-| Freeable memory low | Instance undersized; HNSW builds are memory hungry |
+| Freeable memory low | Instance undersized |
 | Read/write latency high | Storage or workload problem |
 
 Performance Insights is enabled; the dashboard has database panels next to the application and ALB panels. Slow-query logs go to CloudWatch Logs.

@@ -3,7 +3,7 @@
 **A small chat API used to show how a service is deployed, secured, delivered, monitored and recovered on AWS.**
 The application is deliberately minimal. The engineering around it is the point: containers on ECS Fargate, PostgreSQL on RDS with tested backups and tuned queries, Terraform, GitHub Actions with OIDC, Secrets Manager, CloudWatch and automatic rollback.
 
-> **Status: M1 complete** (application, Docker Compose, CI). Deployment to AWS is next. Every capability below carries one of four labels, so a reader can always tell what was built here and what is knowledge from elsewhere:
+> **Status: M1 and the first AWS deployment (M3) are done and evidenced.** CI/CD with OIDC (M4) is next. Every capability below carries one of four labels, so a reader can always tell what was built here and what is knowledge from elsewhere:
 > ✅ done here, with evidence in [`docs/evidence/`](docs/evidence/) · 📚 covered in AWS Academy coursework, not built here · 📐 design only · ⬜ planned
 
 ## Background and scope
@@ -20,13 +20,13 @@ The two courses are broad. This table lists what they cover, based on the publis
 |---|---|---|---|
 | Networking | VPC, subnets, security groups (Foundations, Architecting) | VPC across 2 AZs, public and private subnets, security-group chain, S3 gateway endpoint | ⬜ M2–M3 |
 | Multi-network connectivity | VPC peering, Transit Gateway, VPN, Direct Connect (Architecting) | Not used | 📚 |
-| Containers | ECS, ECR (both) | Docker image in ECR, ECS Fargate behind an ALB | ⬜ M2–M3 |
+| Containers | ECS, ECR (both) | Docker image in ECR, ECS Fargate behind an ALB | ✅ [evidence](docs/evidence/m3-ecs-service.png) |
 | Other compute | EC2, Lambda, Elastic Beanstalk (both) | Not used; Fargate chosen instead, see [design decisions](docs/architecture.md) | 📚 |
-| Storage | S3, EBS, EFS (both) | S3 uploads through an IAM role | ⬜ M2 |
+| Storage | S3, EBS, EFS (both) | S3 uploads through an IAM role | ✅ [evidence](docs/evidence/m3-s3-upload.png) |
 | Databases | RDS (both); DynamoDB, Aurora, Redshift | RDS PostgreSQL in private subnets, role separation, tuning | ⬜ M2, M6 |
 | Security and identity | IAM, shared responsibility (both); KMS, Cognito, Organizations (Architecting) | IAM roles, GitHub OIDC, Secrets Manager, encryption at rest and in transit | ⬜ M2–M4 |
 | Monitoring, elasticity, availability | CloudWatch, ELB, Auto Scaling (both); multi-AZ design, Route 53 failover (Architecting) | CloudWatch dashboard and alarms, ALB, ECS autoscaling, automatic rollback; Multi-AZ database as design only | ⬜ M5, 📐 |
-| Infrastructure as code | CloudFormation (Architecting) | Terraform, a different tool for the same practice | ⬜ M3 |
+| Infrastructure as code | CloudFormation (Architecting) | Terraform, a different tool for the same practice | ✅ [evidence](docs/evidence/m3-deploy-output.txt) |
 | Disaster recovery | Backup strategies, RPO and RTO (Architecting) | Point-in-time and snapshot restore drill with measured RTO and RPO; cross-region copy as design only | ⬜ M6, 📐 |
 | Caching and decoupling | CloudFront, ElastiCache, SQS, SNS (Architecting) | Not used | 📚 |
 | Serverless and data engineering | Lambda, API Gateway, Step Functions, batch and streaming ingestion patterns (Architecting) | Not used | 📚 |
@@ -86,18 +86,20 @@ flowchart LR
 |---|---|---|
 | Local app with Docker Compose (app + PostgreSQL) and tests | ✅ | [curl output](docs/evidence/m1-local-curl.png), [container logs](docs/evidence/m1-compose-logs.png) |
 | Terraform formatted and validated in CI (`fmt`, `init`, `validate`) | ✅ | [Actions run](https://github.com/darrencxl0301/aws-ecs-chatbot-service/actions/runs/49125376058) |
-| Terraform: network, ECR, ECS, ALB, RDS, S3, IAM, monitoring | ⬜ code written, not yet applied | [`infrastructure/terraform/`](infrastructure/terraform), [deployment guide](docs/deployment.md) |
-| Deployed on ECS Fargate, reachable via ALB | ⬜ planned | |
-| RDS PostgreSQL in private subnets, schema applied by migrations | ⬜ planned | |
+| Terraform: network, ECR, ECS, ALB, RDS, S3, IAM, monitoring | ✅ applied, 58 resources created | [`infrastructure/terraform/`](infrastructure/terraform), [apply output](docs/evidence/m3-deploy-output.txt), [deployment guide](docs/deployment.md) |
+| `terraform destroy` removes everything | ⬜ pending confirmation | |
+| Deployed on ECS Fargate, reachable via ALB | ✅ | [smoke test](docs/evidence/m3-deploy-output.txt), [ECS service](docs/evidence/m3-ecs-service.png), [healthy target](docs/evidence/m3-target-group-healthy.png) |
+| RDS PostgreSQL in private subnets, schema applied by migrations | ✅ | [migration log](docs/evidence/m3-deploy-output.txt), [RDS instance](docs/evidence/m3-rds-instance.png), [VPC map](docs/evidence/m3-vpc-resource-map.png) |
+| S3 uploads through the task role, no stored keys | ✅ | [uploaded object](docs/evidence/m3-s3-upload.png) |
 | Database roles separated, app role cannot run DDL | ⬜ planned | |
 | CI: lint, tests on real PostgreSQL, migration check, Docker build | ✅ | [Actions run](docs/evidence/m1-ci-green.png) |
 | CD: push to main builds, migrates, deploys, smoke tests | ⬜ planned | |
-| Secrets Manager injected at task start | ⬜ planned | |
+| Secrets Manager injected at task start (RDS-managed database credentials) | ✅ | `/readyz` returns ready in the [smoke test](docs/evidence/m3-deploy-output.txt) |
 | Point-in-time recovery drill with measured RTO and RPO | ⬜ planned | |
 | Query tuning with `EXPLAIN ANALYZE` before and after | ⬜ planned | |
-| CloudWatch dashboard and alarms | ⬜ planned | |
-| Autoscaling (target tracking), shown with a load test | ⬜ planned | |
-| Automatic rollback via ECS deployment circuit breaker | ⬜ planned | |
+| CloudWatch dashboard and alarms | ✅ created and reporting. Alarm firing not yet exercised | [dashboard](docs/evidence/m3-dashboard-top.png), [alarms](docs/evidence/m3-cloudwatch-alarms.png) |
+| Autoscaling (target tracking), shown with a load test | ⬜ configured in Terraform, load test pending | |
+| Automatic rollback via ECS deployment circuit breaker | ⬜ configured in Terraform, rollback not yet demonstrated | |
 | HTTPS (needs a domain and ACM certificate) | ⬜ optional | |
 | User authentication | ❌ out of scope for v1 | |
 | Multi-AZ database, cross-region backups | 📐 design only | |
@@ -111,6 +113,24 @@ Every ✅ above links to a file in [`docs/evidence/`](docs/evidence/). The main 
 <img src="docs/evidence/m1-local-curl.png" width="720" alt="curl returns ready from /readyz and a reply from POST /chat">
 
 <img src="docs/evidence/m1-ci-green.png" width="720" alt="GitHub Actions run for the M1 commit passing in 37 seconds">
+
+**M3: deployed to AWS with Terraform (ap-southeast-2)**
+
+The terminal output of the apply, the database migration task and the smoke test through the load balancer is in [`m3-deploy-output.txt`](docs/evidence/m3-deploy-output.txt). `/readyz` returning `ready` means the container reached PostgreSQL using credentials injected from Secrets Manager.
+
+<img src="docs/evidence/m3-ecs-service.png" width="720" alt="ECS cluster chat-dev with the app service, 1 of 1 tasks running">
+
+<img src="docs/evidence/m3-target-group-healthy.png" width="720" alt="ALB target group with one healthy target on port 8000">
+
+<img src="docs/evidence/m3-vpc-resource-map.png" width="720" alt="VPC with public and private subnets in two Availability Zones, route tables, internet gateway and S3 endpoint">
+
+<img src="docs/evidence/m3-rds-instance.png" width="720" alt="RDS PostgreSQL instance chat-dev-db available, db.t4g.micro">
+
+<img src="docs/evidence/m3-dashboard-top.png" width="720" alt="CloudWatch dashboard with ALB request count, p95 latency, healthy targets and ECS CPU">
+
+<img src="docs/evidence/m3-s3-upload.png" width="720" alt="A file uploaded through the API and stored in S3 under uploads/">
+
+More captures (alarms, dashboard database panels) are listed in [`docs/evidence/`](docs/evidence/).
 
 ## Repository layout (target)
 
@@ -151,7 +171,7 @@ aws-ecs-chatbot-service/
 |---|---|---|
 | M1 ✅ | App and PostgreSQL run locally in Docker Compose | `POST /chat` stores and returns a conversation; tests pass |
 | M2 | ~~First manual deploy by hand~~ Skipped: the first deployment goes through Terraform so resources exist for as short a time as possible | n/a |
-| M3 | Everything in Terraform. **Code written; first apply pending** | `terraform apply` builds it, `terraform destroy` removes it |
+| M3 ✅ | Everything in Terraform | `terraform apply` builds it and the smoke test passes. Destroy is confirmed separately in the status table |
 | M4 | CI/CD with OIDC and migrations | A push to main updates the running service with no manual step |
 | M5 | Observability and reliability | Dashboard, alarms, health checks, autoscaling under load, a demonstrated rollback |
 | M6 | Database drills (optional) | Role verification, PITR and snapshot restore timed, tuning experiments recorded |

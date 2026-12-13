@@ -134,6 +134,7 @@ ECS replaces tasks gradually (minimum healthy 100 percent). If the new tasks nev
 
 | Symptom | Likely cause |
 |---|---|
+| `explicit deny in a service control policy` on a resource that should be allowed | The region does not match the account's home region (see the note at the top). Use the region shown in AWS Settings → Project → Additional info |
 | Tasks stop with `CannotPullContainerError` | The image tag in `terraform.tfvars` was not pushed to ECR, or the tag is misspelled |
 | ALB returns 503 | No healthy target yet. Wait a minute, then look at ECS → service → Events and the log group `/ecs/chat-dev` |
 | `/healthz` is fine but `/readyz` fails | Migrations were not run (step 5), or the task cannot reach the database. Check the security group chain |

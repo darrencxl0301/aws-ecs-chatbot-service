@@ -1,0 +1,25 @@
+Terminal output from the first deployment (ap-southeast-2, 2026-12-14).
+The AWS account ID is masked. Nothing else was changed.
+
+$ terraform -chdir=infrastructure/terraform apply
+...
+Apply complete! Resources: 58 added, 0 changed, 0 destroyed.
+
+$ scripts/run_migration.sh
+==> Starting migration task (chat-dev-migrate) on cluster chat-dev
+    arn:aws:ecs:ap-southeast-2:************:task/chat-dev/bc312b8e5dcc47389d55ed761841f1f3
+==> Waiting for the task to stop (this takes about a minute)
+==> Migration log (/ecs/chat-dev, stream migrate/migrate/bc312b8e5dcc47389d55ed761841f1f3)
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Create sessions, messages and files.
+Migration finished successfully.
+
+$ scripts/smoke_test.sh
+==> GET http://chat-dev-alb-89527947.ap-southeast-2.elb.amazonaws.com/healthz (liveness: process is up)
+{"status":"ok"}
+==> GET http://chat-dev-alb-89527947.ap-southeast-2.elb.amazonaws.com/readyz (readiness: the app can reach PostgreSQL)
+{"status":"ready"}
+==> POST http://chat-dev-alb-89527947.ap-southeast-2.elb.amazonaws.com/chat (mock provider, no external API cost)
+{"session_id":"5189c2d0-aecd-4ce8-901f-bd33e9a672ee","reply":"[mock] You said: hello from the smoke test","provider":"mock","tokens_in":5,"tokens_out":8}
+Smoke test passed.

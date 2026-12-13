@@ -3,14 +3,34 @@
 **A small chat API used to show how a service is deployed, secured, delivered, monitored and recovered on AWS.**
 The application is deliberately minimal. The engineering around it is the point: containers on ECS Fargate, PostgreSQL on RDS with tested backups and tuned queries, Terraform, GitHub Actions with OIDC, Secrets Manager, CloudWatch and automatic rollback.
 
-> **Status: design phase.** Every capability below carries one of four labels, so a reader can always tell what was built in this repository and what is knowledge from elsewhere:
-> ✅ deployed here, with evidence in `docs/evidence/` · 🧪 practised in AWS Academy labs, not re-deployed here · 📐 design only · ⬜ planned
+> **Status: M1 complete** (application, Docker Compose, CI). Deployment to AWS is next. Every capability below carries one of four labels, so a reader can always tell what was built here and what is knowledge from elsewhere:
+> ✅ done here, with evidence in [`docs/evidence/`](docs/evidence/) · 📚 covered in AWS Academy coursework, not built here · 📐 design only · ⬜ planned
 
 ## Background and scope
 
-I completed the AWS Academy [Cloud Foundations](https://www.credly.com/go/Gow439Yi) (20 hours) and [Cloud Architecting](https://www.credly.com/go/iNZ3rhz2) (60 hours) programmes, with badges issued in January 2025. These are AWS Academy course badges, not AWS Certification exams, and the labs behind them run in sandboxed environments. This repository turns that background into one end-to-end, production-style project, and the status table below separates what is deployed and evidenced here from what I have practised only in labs.
+I completed the AWS Academy [Cloud Foundations](https://www.credly.com/go/Gow439Yi) (20 hours) and [Cloud Architecting](https://www.credly.com/go/iNZ3rhz2) (60 hours) programmes, with badges issued in January 2025. These are AWS Academy course badges, not AWS Certification exams, and the labs behind them run in sandboxed environments. This repository turns that background into one end-to-end, production-style project, and the tables below separate what is built and evidenced here from what I have only studied in coursework.
 
 **What this project is not:** an AI showcase. The service calls an LLM through a thin provider interface (a free `mock` provider by default, `openai` for demos) and has no retrieval or model code. My machine-learning work is in my [other repositories](https://github.com/darrencxl0301).
+
+## Coursework scope and how this repository relates to it
+
+The two courses are broad. This table lists what they cover, based on the published AWS Academy course outlines (the exact module list can differ between course versions), and where each area appears in this repository. Areas marked 📚 were studied in coursework and are **not** built here, so they are not claimed as project experience.
+
+| Area | Covered in coursework | In this repository | Status |
+|---|---|---|---|
+| Networking | VPC, subnets, security groups (Foundations, Architecting) | VPC across 2 AZs, public and private subnets, security-group chain, S3 gateway endpoint | ⬜ M2–M3 |
+| Multi-network connectivity | VPC peering, Transit Gateway, VPN, Direct Connect (Architecting) | Not used | 📚 |
+| Containers | ECS, ECR (both) | Docker image in ECR, ECS Fargate behind an ALB | ⬜ M2–M3 |
+| Other compute | EC2, Lambda, Elastic Beanstalk (both) | Not used; Fargate chosen instead, see [design decisions](docs/architecture.md) | 📚 |
+| Storage | S3, EBS, EFS (both) | S3 uploads through an IAM role | ⬜ M2 |
+| Databases | RDS (both); DynamoDB, Aurora, Redshift | RDS PostgreSQL in private subnets, role separation, tuning | ⬜ M2, M6 |
+| Security and identity | IAM, shared responsibility (both); KMS, Cognito, Organizations (Architecting) | IAM roles, GitHub OIDC, Secrets Manager, encryption at rest and in transit | ⬜ M2–M4 |
+| Monitoring, elasticity, availability | CloudWatch, ELB, Auto Scaling (both); multi-AZ design, Route 53 failover (Architecting) | CloudWatch dashboard and alarms, ALB, ECS autoscaling, automatic rollback; Multi-AZ database as design only | ⬜ M5, 📐 |
+| Infrastructure as code | CloudFormation (Architecting) | Terraform, a different tool for the same practice | ⬜ M3 |
+| Disaster recovery | Backup strategies, RPO and RTO (Architecting) | Point-in-time and snapshot restore drill with measured RTO and RPO; cross-region copy as design only | ⬜ M6, 📐 |
+| Caching and decoupling | CloudFront, ElastiCache, SQS, SNS (Architecting) | Not used | 📚 |
+| Serverless and data engineering | Lambda, API Gateway, Step Functions, batch and streaming ingestion patterns (Architecting) | Not used | 📚 |
+| Cost and architecture principles | Pricing and billing (Foundations); Well-Architected Framework (both) | Budget alert, teardown after use, [design decisions with trade-offs](docs/architecture.md) | ⬜ M2, 📐 |
 
 ## Architecture
 
@@ -64,12 +84,12 @@ flowchart LR
 
 | Capability | Status | Evidence |
 |---|---|---|
-| Local app with Docker Compose (app + PostgreSQL) and tests | ⬜ planned | |
+| Local app with Docker Compose (app + PostgreSQL) and tests | ✅ | [curl output](docs/evidence/m1-local-curl.png), [container logs](docs/evidence/m1-compose-logs.png) |
 | Terraform: network, ECR, ECS, ALB, RDS, S3, IAM | ⬜ planned | |
 | Deployed on ECS Fargate, reachable via ALB | ⬜ planned | |
 | RDS PostgreSQL in private subnets, schema applied by migrations | ⬜ planned | |
 | Database roles separated, app role cannot run DDL | ⬜ planned | |
-| CI: lint, test (real PostgreSQL), build on pull request | ⬜ planned | |
+| CI: lint, tests on real PostgreSQL, migration check, Docker build | ✅ | [Actions run](docs/evidence/m1-ci-green.png) |
 | CD: push to main builds, migrates, deploys, smoke tests | ⬜ planned | |
 | Secrets Manager injected at task start | ⬜ planned | |
 | Point-in-time recovery drill with measured RTO and RPO | ⬜ planned | |
@@ -80,6 +100,16 @@ flowchart LR
 | HTTPS (needs a domain and ACM certificate) | ⬜ optional | |
 | User authentication | ❌ out of scope for v1 | |
 | Multi-AZ database, cross-region backups | 📐 design only | |
+
+## Evidence
+
+Every ✅ above links to a file in [`docs/evidence/`](docs/evidence/). The main ones are shown here and are added as each milestone is completed.
+
+**M1: the Compose stack answers requests, and CI is green**
+
+<img src="docs/evidence/m1-local-curl.png" width="720" alt="curl returns ready from /readyz and a reply from POST /chat">
+
+<img src="docs/evidence/m1-ci-green.png" width="720" alt="GitHub Actions run for the M1 commit passing in 37 seconds">
 
 ## Repository layout (target)
 
@@ -116,7 +146,7 @@ aws-ecs-chatbot-service/
 
 | # | Milestone | Done when |
 |---|---|---|
-| M1 | App and PostgreSQL run locally in Docker Compose | `POST /chat` stores and returns a conversation; tests pass |
+| M1 ✅ | App and PostgreSQL run locally in Docker Compose | `POST /chat` stores and returns a conversation; tests pass |
 | M2 | First manual deploy: RDS and ECS Fargate by hand | Public ALB URL answers; the moving parts are understood |
 | M3 | Everything in Terraform | `terraform apply` builds it, `terraform destroy` removes it |
 | M4 | CI/CD with OIDC and migrations | A push to main updates the running service with no manual step |

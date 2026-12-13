@@ -18,19 +18,19 @@ The two courses are broad. This table lists what they cover, based on the publis
 
 | Area | Covered in coursework | In this repository | Status |
 |---|---|---|---|
-| Networking | VPC, subnets, security groups (Foundations, Architecting) | VPC across 2 AZs, public and private subnets, security-group chain, S3 gateway endpoint | ⬜ M2–M3 |
+| Networking | VPC, subnets, security groups (Foundations, Architecting) | VPC across 2 AZs, public and private subnets, security-group chain, S3 gateway endpoint | ✅ VPC, subnets and routing: [VPC map](docs/evidence/m3-vpc-resource-map.png). Security-group rules are defined in [Terraform](infrastructure/terraform/modules/network/main.tf) |
 | Multi-network connectivity | VPC peering, Transit Gateway, VPN, Direct Connect (Architecting) | Not used | 📚 |
 | Containers | ECS, ECR (both) | Docker image in ECR, ECS Fargate behind an ALB | ✅ [evidence](docs/evidence/m3-ecs-service.png) |
 | Other compute | EC2, Lambda, Elastic Beanstalk (both) | Not used; Fargate chosen instead, see [design decisions](docs/architecture.md) | 📚 |
 | Storage | S3, EBS, EFS (both) | S3 uploads through an IAM role | ✅ [evidence](docs/evidence/m3-s3-upload.png) |
-| Databases | RDS (both); DynamoDB, Aurora, Redshift | RDS PostgreSQL in private subnets, role separation, tuning | ⬜ M2, M6 |
-| Security and identity | IAM, shared responsibility (both); KMS, Cognito, Organizations (Architecting) | IAM roles, GitHub OIDC, Secrets Manager, encryption at rest and in transit | ⬜ M2–M4 |
-| Monitoring, elasticity, availability | CloudWatch, ELB, Auto Scaling (both); multi-AZ design, Route 53 failover (Architecting) | CloudWatch dashboard and alarms, ALB, ECS autoscaling, automatic rollback; Multi-AZ database as design only | ⬜ M5, 📐 |
+| Databases | RDS (both); DynamoDB, Aurora, Redshift | RDS PostgreSQL in private subnets, role separation, tuning | ✅ RDS deployed ([evidence](docs/evidence/m3-rds-instance.png)). ⬜ role separation and tuning (M6) |
+| Security and identity | IAM, shared responsibility (both); KMS, Cognito, Organizations (Architecting) | IAM roles, GitHub OIDC, Secrets Manager, encryption at rest and in transit | ✅ IAM roles and Secrets Manager injection ([evidence](docs/evidence/m3-deploy-output.txt)). ⬜ GitHub OIDC (M4) |
+| Monitoring, elasticity, availability | CloudWatch, ELB, Auto Scaling (both); multi-AZ design, Route 53 failover (Architecting) | CloudWatch dashboard and alarms, ALB, ECS autoscaling, automatic rollback; Multi-AZ database as design only | ✅ dashboard and alarms ([evidence](docs/evidence/m3-dashboard-top.png)). ⬜ autoscaling and rollback demonstrations (M5). 📐 Multi-AZ |
 | Infrastructure as code | CloudFormation (Architecting) | Terraform, a different tool for the same practice | ✅ [evidence](docs/evidence/m3-deploy-output.txt) |
 | Disaster recovery | Backup strategies, RPO and RTO (Architecting) | Point-in-time and snapshot restore drill with measured RTO and RPO; cross-region copy as design only | ⬜ M6, 📐 |
 | Caching and decoupling | CloudFront, ElastiCache, SQS, SNS (Architecting) | Not used | 📚 |
 | Serverless and data engineering | Lambda, API Gateway, Step Functions, batch and streaming ingestion patterns (Architecting) | Not used | 📚 |
-| Cost and architecture principles | Pricing and billing (Foundations); Well-Architected Framework (both) | Budget alert, teardown after use, [design decisions with trade-offs](docs/architecture.md) | ⬜ M2, 📐 |
+| Cost and architecture principles | Pricing and billing (Foundations); Well-Architected Framework (both) | Budget alert, teardown after use, [design decisions with trade-offs](docs/architecture.md) | ✅ environment destroyed after use ([evidence](docs/evidence/m3-deploy-output.txt)). 📐 design decisions |
 
 ## Architecture
 
@@ -87,7 +87,7 @@ flowchart LR
 | Local app with Docker Compose (app + PostgreSQL) and tests | ✅ | [curl output](docs/evidence/m1-local-curl.png), [container logs](docs/evidence/m1-compose-logs.png) |
 | Terraform formatted and validated in CI (`fmt`, `init`, `validate`) | ✅ | [Actions run](https://github.com/darrencxl0301/aws-ecs-chatbot-service/actions/runs/49125376058) |
 | Terraform: network, ECR, ECS, ALB, RDS, S3, IAM, monitoring | ✅ applied, 58 resources created | [`infrastructure/terraform/`](infrastructure/terraform), [apply output](docs/evidence/m3-deploy-output.txt), [deployment guide](docs/deployment.md) |
-| `terraform destroy` removes everything | ⬜ pending confirmation | |
+| `terraform destroy` removes everything | ✅ 60 resources destroyed after the session | [destroy output](docs/evidence/m3-deploy-output.txt) |
 | Deployed on ECS Fargate, reachable via ALB | ✅ | [smoke test](docs/evidence/m3-deploy-output.txt), [ECS service](docs/evidence/m3-ecs-service.png), [healthy target](docs/evidence/m3-target-group-healthy.png) |
 | RDS PostgreSQL in private subnets, schema applied by migrations | ✅ | [migration log](docs/evidence/m3-deploy-output.txt), [RDS instance](docs/evidence/m3-rds-instance.png), [VPC map](docs/evidence/m3-vpc-resource-map.png) |
 | S3 uploads through the task role, no stored keys | ✅ | [uploaded object](docs/evidence/m3-s3-upload.png) |
@@ -222,4 +222,4 @@ Step-by-step guide: [docs/deployment.md](docs/deployment.md). In short: `terrafo
 
 ## Cost and teardown
 
-The ALB, Fargate tasks and RDS instance are billed while they exist. The environment is created for testing and demos and removed afterwards with `terraform destroy`. An AWS budget alert is configured before anything is deployed. Real cost figures will be added in M7.
+The ALB, Fargate tasks and RDS instance are billed while they exist. The environment is created for testing and demos and removed afterwards with `terraform destroy`. The first deployment was destroyed after the session (see the status table). Real cost figures from Cost Explorer will be added in M7.

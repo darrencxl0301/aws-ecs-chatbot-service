@@ -23,3 +23,7 @@ $ scripts/smoke_test.sh
 ==> POST http://chat-dev-alb-89527947.ap-southeast-2.elb.amazonaws.com/chat (mock provider, no external API cost)
 {"session_id":"5189c2d0-aecd-4ce8-901f-bd33e9a672ee","reply":"[mock] You said: hello from the smoke test","provider":"mock","tokens_in":5,"tokens_out":8}
 Smoke test passed.
+
+$ terraform -chdir=infrastructure/terraform destroy
+...
+Destroy complete! Resources: 60 destroyed.

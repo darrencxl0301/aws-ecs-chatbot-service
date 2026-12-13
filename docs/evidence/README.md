@@ -7,7 +7,7 @@ Screenshots and logs that back the ✅ rows in the main README. Each file is nam
 | `m1-local-curl.png` | `/readyz` returns ready and `POST /chat` returns a reply, from the Compose stack | M1 |
 | `m1-ci-green.png` | GitHub Actions run for the M1 commit passing (tests on PostgreSQL, migration check, Docker build) | M1 |
 | `m1-compose-logs.png` | Structured JSON request logs from the running container | M1 |
-| `m3-deploy-output.txt` | `terraform apply` summary, the migration task log and the smoke test through the ALB (account ID masked) | M3 |
+| `m3-deploy-output.txt` | `terraform apply` summary, the migration task log, the smoke test through the ALB and the `terraform destroy` result (account ID masked) | M3 |
 | `m3-ecs-service.png` | ECS cluster with the `app` service, 1 of 1 tasks running | M3 |
 | `m3-target-group-healthy.png` | ALB target group with 1 healthy target on port 8000 | M3 |
 | `m3-vpc-resource-map.png` | VPC across two AZs with public and private subnets, route tables, internet gateway and S3 endpoint | M3 |

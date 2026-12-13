@@ -1,7 +1,7 @@
 variable "region" {
-  description = "AWS region"
+  description = "AWS region. Accounts created with the new AWS sign-up are limited to one home region (see docs/deployment.md)."
   type        = string
-  default     = "ap-southeast-1"
+  default     = "ap-southeast-2"
 }
 
 variable "name" {

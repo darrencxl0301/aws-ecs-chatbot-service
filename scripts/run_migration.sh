@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 TF_DIR=infrastructure/terraform
 out() { terraform -chdir="$TF_DIR" output -raw "$1"; }
 
-REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-ap-southeast-1}}"
+REGION="$(terraform -chdir="$TF_DIR" output -raw region)"
 CLUSTER="$(out ecs_cluster_name)"
 TASK_DEF="$(out migrate_task_definition)"
 SG="$(out ecs_security_group_id)"

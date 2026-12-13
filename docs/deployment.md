@@ -2,7 +2,9 @@
 
 This guide builds the whole environment with Terraform, deploys the application, checks it, and tears everything down again. Plan for one session of one to two hours. **Resources bill by the hour while they exist, so destroy them at the end of every session.**
 
-Region: `ap-southeast-1` (Singapore). Architecture: [architecture.md](architecture.md).
+Region: `ap-southeast-2` (Sydney) by default. Architecture: [architecture.md](architecture.md).
+
+> **Use your account's home region.** An account created through the new AWS sign-up lives in a managed organization with a service control policy that only allows one home region, chosen from the contact country (Malaysia and most of Asia Pacific: Sydney). Creating a resource anywhere else fails with `explicit deny in a service control policy`, even for an administrator. Find the region in [AWS Settings](https://settings.aws.com) → Project → Additional info, and set `region` in `terraform.tfvars` and `AWS_DEFAULT_REGION` to it.
 
 ## What gets created
 
@@ -35,7 +37,7 @@ Region: `ap-southeast-1` (Singapore). Architecture: [architecture.md](architectu
      ```bash
      export AWS_ACCESS_KEY_ID=...
      export AWS_SECRET_ACCESS_KEY=...
-     export AWS_DEFAULT_REGION=ap-southeast-1
+     export AWS_DEFAULT_REGION=ap-southeast-2
      aws sts get-caller-identity
      ```
 
@@ -140,4 +142,4 @@ ECS replaces tasks gradually (minimum healthy 100 percent). If the new tasks nev
 
 ## Cost
 
-The load balancer, the Fargate task, the RDS instance with its storage and every public IPv4 address bill per hour while they exist. Nothing here uses a NAT Gateway, which is the usual hidden cost. Check the current prices for `ap-southeast-1` in the [AWS Pricing Calculator](https://calculator.aws/) before the first apply; real figures from Cost Explorer will be added to the README after the first deployment.
+The load balancer, the Fargate task, the RDS instance with its storage and every public IPv4 address bill per hour while they exist. Nothing here uses a NAT Gateway, which is the usual hidden cost. Check the current prices for your region (`ap-southeast-2` by default) in the [AWS Pricing Calculator](https://calculator.aws/) before the first apply; real figures from Cost Explorer will be added to the README after the first deployment.

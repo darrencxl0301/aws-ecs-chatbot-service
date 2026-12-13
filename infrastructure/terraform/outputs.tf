@@ -1,3 +1,7 @@
+output "region" {
+  value = var.region
+}
+
 output "alb_dns_name" {
   description = "Public address of the service (HTTP)"
   value       = module.alb.dns_name

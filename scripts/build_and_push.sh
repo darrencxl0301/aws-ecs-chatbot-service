@@ -8,9 +8,10 @@ cd "$(dirname "$0")/.."
 TF_DIR=infrastructure/terraform
 
 REPO_URL="$(terraform -chdir="$TF_DIR" output -raw ecr_repository_url)"
-REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-ap-southeast-1}}"
 TAG="${1:-$(git rev-parse --short HEAD)}"
 REGISTRY="${REPO_URL%%/*}"
+# The registry host looks like <account>.dkr.ecr.<region>.amazonaws.com
+REGION="$(cut -d. -f4 <<<"$REGISTRY")"
 
 echo "==> Logging in to ${REGISTRY}"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"

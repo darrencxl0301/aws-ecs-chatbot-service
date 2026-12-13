@@ -85,7 +85,7 @@ flowchart LR
 | Capability | Status | Evidence |
 |---|---|---|
 | Local app with Docker Compose (app + PostgreSQL) and tests | ✅ | [curl output](docs/evidence/m1-local-curl.png), [container logs](docs/evidence/m1-compose-logs.png) |
-| Terraform: network, ECR, ECS, ALB, RDS, S3, IAM | ⬜ planned | |
+| Terraform: network, ECR, ECS, ALB, RDS, S3, IAM, monitoring | ⬜ code written, not yet applied | [`infrastructure/terraform/`](infrastructure/terraform), [deployment guide](docs/deployment.md) |
 | Deployed on ECS Fargate, reachable via ALB | ⬜ planned | |
 | RDS PostgreSQL in private subnets, schema applied by migrations | ⬜ planned | |
 | Database roles separated, app role cannot run DDL | ⬜ planned | |
@@ -124,10 +124,12 @@ aws-ecs-chatbot-service/
 ├── infrastructure/
 │   └── terraform/      # modules: network, ecr, alb, ecs, rds, s3, iam, monitoring
 ├── scripts/
-│   └── seed_bench.py   # synthetic data for query-tuning experiments
+│   ├── build_and_push.sh   # build the image and push it to ECR
+│   ├── run_migration.sh    # run the migration as a one-off ECS task
+│   └── smoke_test.sh       # /healthz, /readyz and /chat through the ALB
 ├── .github/workflows/
-│   ├── ci.yml          # pull request: lint, test, build, terraform plan
-│   └── deploy.yml      # main: build, push, migrate, deploy, smoke test
+│   ├── ci.yml          # lint, tests on PostgreSQL, Docker build, terraform fmt and validate
+│   └── deploy.yml      # (planned, M4) main: build, push, migrate, deploy, smoke test
 ├── docs/
 │   ├── architecture.md
 │   ├── dba-runbook.md
@@ -147,8 +149,8 @@ aws-ecs-chatbot-service/
 | # | Milestone | Done when |
 |---|---|---|
 | M1 ✅ | App and PostgreSQL run locally in Docker Compose | `POST /chat` stores and returns a conversation; tests pass |
-| M2 | First manual deploy: RDS and ECS Fargate by hand | Public ALB URL answers; the moving parts are understood |
-| M3 | Everything in Terraform | `terraform apply` builds it, `terraform destroy` removes it |
+| M2 | ~~First manual deploy by hand~~ Skipped: the first deployment goes through Terraform so resources exist for as short a time as possible | n/a |
+| M3 | Everything in Terraform. **Code written; first apply pending** | `terraform apply` builds it, `terraform destroy` removes it |
 | M4 | CI/CD with OIDC and migrations | A push to main updates the running service with no manual step |
 | M5 | Observability and reliability | Dashboard, alarms, health checks, autoscaling under load, a demonstrated rollback |
 | M6 | Database drills (optional) | Role verification, PITR and snapshot restore timed, tuning experiments recorded |
@@ -195,7 +197,7 @@ CI runs the same tests against a real PostgreSQL service container, after applyi
 
 ## Deploy to AWS
 
-_To be written in M3 as `docs/deployment.md`._
+Step-by-step guide: [docs/deployment.md](docs/deployment.md). In short: `terraform apply -target=module.ecr`, `scripts/build_and_push.sh`, `terraform apply`, `scripts/run_migration.sh`, `scripts/smoke_test.sh`, then `terraform destroy`.
 
 ## Cost and teardown
 

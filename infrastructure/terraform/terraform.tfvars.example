@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars (git-ignored) and adjust. Nothing secret belongs in this file.
+
+region = "ap-southeast-1"
+
+# Restrict the load balancer to your own address while demoing, e.g. ["203.0.113.7/32"].
+# Find it with: curl -s https://checkip.amazonaws.com
+alb_ingress_cidrs = ["0.0.0.0/0"]
+
+# Where alarm emails go. You must click the confirmation link AWS sends. Empty disables it.
+alert_email = ""
+
+# The tag you pushed with scripts/build_and_push.sh (a git SHA is better than "latest").
+image_tag = "latest"

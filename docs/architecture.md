@@ -103,7 +103,7 @@ Other controls
 - The LLM key lives only in Secrets Manager and has a spend limit set on the provider side. `.env` is git-ignored and secret scanning with push protection is enabled on the repository.
 - S3: block public access, default encryption, bucket policy denying non-TLS requests.
 - Container runs as a non-root user; image scanned on push.
-- Terraform state in a private, versioned S3 bucket with locking enabled.
+- Terraform state in a private, versioned S3 bucket with locking enabled (design; the demo environment uses local, git-ignored state).
 - End-user authentication is out of scope for v1. Future option: Cognito in front of the ALB.
 
 ## 7. CI/CD
@@ -148,6 +148,8 @@ Alarms (initial thresholds, to be tuned from real traffic): ALB 5xx rate, p95 ta
 ## 10. Infrastructure as code
 
 Terraform modules: `network`, `ecr`, `alb`, `ecs`, `rds`, `s3`, `iam`, `monitoring`. A single `dev` environment is deployed. A `prod` variable file may exist as a design but is not deployed unless stated in the README. The dev environment runs the `mock` provider by default; a variable switches it to `openai` for demos.
+
+Implementation lives in `infrastructure/terraform/`. [deployment.md](deployment.md) lists where the current code differs from this design (for example, the least-privilege database role and the separate migration execution role are not implemented yet).
 
 ## 11. Cost and teardown
 

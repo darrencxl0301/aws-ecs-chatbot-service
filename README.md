@@ -103,8 +103,12 @@ aws-ecs-chatbot-service/
 │   ├── dba-runbook.md
 │   ├── deployment.md
 │   └── evidence/       # screenshots, workflow runs, drill outputs
+├── alembic.ini
 ├── Dockerfile
 ├── docker-compose.yml
+├── requirements.txt
+├── requirements-dev.txt
+├── .env.example
 └── README.md
 ```
 
@@ -122,7 +126,42 @@ aws-ecs-chatbot-service/
 
 ## Run locally
 
-_To be written in M1._
+**With Docker Compose** (PostgreSQL, migrations and the app, using the free `mock` provider):
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Then, in another terminal:
+
+```bash
+curl -s localhost:8000/healthz
+curl -s localhost:8000/readyz
+curl -s -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"message":"hello"}'
+```
+
+Interactive API documentation is at `http://localhost:8000/docs`. To use a real model, set `LLM_PROVIDER=openai` and `OPENAI_API_KEY` in `.env` (with a spend limit set at the provider).
+
+**Tests and lint only** (no Docker needed; uses a temporary SQLite database):
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+python3 -m pytest -q
+ruff check . && ruff format --check .
+```
+
+CI runs the same tests against a real PostgreSQL service container, after applying the migrations and checking that the models match them.
+
+## API
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /healthz` | Liveness (used by the load balancer) |
+| `GET /readyz` | Readiness, checks the database |
+| `POST /chat` | Body `{"message": "...", "session_id": "optional"}`; returns the reply and the session id |
+| `GET /sessions/{id}/messages` | Conversation history |
+| `POST /files`, `GET /files` | Upload a file (local directory, or S3 in the cloud) and list uploads |
 
 ## Deploy to AWS
 

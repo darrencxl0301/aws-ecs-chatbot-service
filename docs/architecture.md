@@ -55,7 +55,7 @@ flowchart LR
 ```text
 sessions(id, created_at)
 messages(id, session_id → sessions, role, content, tokens_in, tokens_out, created_at)
-files(id, filename, s3_key, size_bytes, created_at)
+files(id, filename, storage_key, size_bytes, created_at)
 ```
 
 - Indexes: composite B-tree on `messages(session_id, created_at)`.

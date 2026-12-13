@@ -85,6 +85,7 @@ flowchart LR
 | Capability | Status | Evidence |
 |---|---|---|
 | Local app with Docker Compose (app + PostgreSQL) and tests | ✅ | [curl output](docs/evidence/m1-local-curl.png), [container logs](docs/evidence/m1-compose-logs.png) |
+| Terraform formatted and validated in CI (`fmt`, `init`, `validate`) | ✅ | [Actions run](https://github.com/darrencxl0301/aws-ecs-chatbot-service/actions/runs/49125376058) |
 | Terraform: network, ECR, ECS, ALB, RDS, S3, IAM, monitoring | ⬜ code written, not yet applied | [`infrastructure/terraform/`](infrastructure/terraform), [deployment guide](docs/deployment.md) |
 | Deployed on ECS Fargate, reachable via ALB | ⬜ planned | |
 | RDS PostgreSQL in private subnets, schema applied by migrations | ⬜ planned | |

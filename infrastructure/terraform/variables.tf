@@ -70,3 +70,15 @@ variable "alert_email" {
   type        = string
   default     = ""
 }
+
+variable "github_owner_id" {
+  description = "Numeric GitHub ID of the repository owner (the sub claim of the OIDC token contains it). See docs/deployment.md"
+  type        = string
+  default     = "129241041"
+}
+
+variable "github_repository_id" {
+  description = "Numeric GitHub ID of the repository (the sub claim of the OIDC token contains it)"
+  type        = string
+  default     = "1495016678"
+}

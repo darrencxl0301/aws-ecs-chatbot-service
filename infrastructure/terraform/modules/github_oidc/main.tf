@@ -7,6 +7,18 @@ variable "github_repository" {
   type        = string
 }
 
+variable "github_owner_id" {
+  description = "Numeric GitHub ID of the repository owner. GitHub puts it in the OIDC subject, see the trust policy"
+  type        = string
+  default     = ""
+}
+
+variable "github_repository_id" {
+  description = "Numeric GitHub ID of the repository. Together with the owner ID it makes the trust rename-proof"
+  type        = string
+  default     = ""
+}
+
 variable "branch" {
   description = "Only workflows running on this branch can assume the role"
   type        = string
@@ -43,6 +55,19 @@ variable "log_group_name" {
 }
 
 locals {
+  github_owner = split("/", var.github_repository)[0]
+  github_repo  = split("/", var.github_repository)[1]
+
+  # GitHub's OIDC subject for this repository carries numeric IDs next to the names:
+  #   repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/<branch>
+  # Repositories that have not adopted that format still use the plain-name form.
+  # Pinning the IDs means a renamed or re-created repository cannot assume the role.
+  oidc_subject = (
+    var.github_owner_id != "" && var.github_repository_id != ""
+    ? "repo:${local.github_owner}@${var.github_owner_id}/${local.github_repo}@${var.github_repository_id}:ref:refs/heads/${var.branch}"
+    : "repo:${var.github_repository}:ref:refs/heads/${var.branch}"
+  )
+
   cluster_arn  = "arn:aws:ecs:${var.region}:${var.account_id}:cluster/${var.name}"
   service_arn  = "arn:aws:ecs:${var.region}:${var.account_id}:service/${var.name}/app"
   task_arn     = "arn:aws:ecs:${var.region}:${var.account_id}:task/${var.name}/*"
@@ -75,7 +100,7 @@ data "aws_iam_policy_document" "trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/${var.branch}"]
+      values   = [local.oidc_subject]
     }
   }
 }

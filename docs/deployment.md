@@ -106,16 +106,52 @@ Then check in the console that nothing is left: EC2 → Load Balancers, RDS → 
 
 ## Releasing a new version
 
-Build and push with a new tag, set `image_tag`, run the migration if the release has one, then apply:
+### Through GitHub Actions (OIDC, no stored keys)
+
+`terraform apply` also creates an IAM role (`chat-dev-github-deploy`) that only the `main` branch of this repository can assume through GitHub's OIDC identity provider. [`deploy.yml`](../.github/workflows/deploy.yml) uses it to build and push the image, run the migration, roll the service over, check the targets and smoke test the ALB.
+
+Set these once in GitHub → Settings → Secrets and variables → Actions → **Variables** (they are not secrets):
+
+| Variable | Value |
+|---|---|
+| `AWS_REGION` | the region you deployed to, for example `ap-southeast-2` |
+| `AWS_ROLE_ARN` | `terraform -chdir=infrastructure/terraform output -raw github_deploy_role_arn` |
+| `DEPLOY_ENABLED` | `true` while the environment exists, anything else (or unset) when it is destroyed |
+
+Then push to `main`, or start the **Deploy** workflow from the Actions tab. With `DEPLOY_ENABLED` not `true` the job is skipped, so the pipeline does not turn red while nothing is deployed. The role ARN is stable across destroy and apply (the name is fixed), so the variables only need setting once; flip `DEPLOY_ENABLED` each session.
+
+The smoke test runs from a GitHub-hosted runner, which is not in `alb_ingress_cidrs`. The workflow adds the runner's own address to the ALB security group for the test and removes it in a final step that always runs. The deploy role may only edit security groups tagged with this project.
+
+### From a terminal (same script)
 
 ```bash
-scripts/build_and_push.sh
-# edit image_tag in terraform.tfvars
-scripts/run_migration.sh
-terraform -chdir=infrastructure/terraform apply
+scripts/build_and_push.sh                      # prints the tag it pushed
+IMAGE=<registry>/chat-dev:<tag> scripts/deploy_release.sh
 ```
 
-ECS replaces tasks gradually (minimum healthy 100 percent). If the new tasks never become healthy, the deployment circuit breaker rolls the service back. Migrations must stay backward compatible with the previous version, because a rollback does not undo the schema. Milestone M4 automates this sequence in GitHub Actions.
+`deploy_release.sh` registers new task definition revisions with the image, runs the migration as a one-off task, updates the service, waits until it is stable, and checks that every target is healthy. The service ignores task-definition changes in Terraform, so a later `terraform apply` does not undo a release.
+
+ECS replaces tasks gradually (minimum healthy 100 percent). If the new tasks never become healthy, the deployment circuit breaker rolls the service back and the script exits with an error. Migrations must stay backward compatible with the previous version, because a rollback does not undo the schema.
+
+## Autoscaling and rollback demonstrations (M5)
+
+Both are done against the live environment, then captured with a screenshot.
+
+**Autoscaling.** The service scales between 1 and 3 tasks to keep average CPU near 50 percent. Generate load for ten minutes and watch the task count:
+
+```bash
+python3 scripts/load_test.py --url http://$(terraform -chdir=infrastructure/terraform output -raw alb_dns_name) --duration 600 --concurrency 60
+```
+
+It prints a progress line every 10 seconds, including `tasks running/desired`. Capture the ECS service (tasks going from 1 to more), the CloudWatch dashboard (CPU and request count) and, if they fire, the alarm emails. Scale-in happens many minutes after the load stops, so it is not waited for.
+
+**Rollback.**
+
+```bash
+scripts/demo_rollback.sh
+```
+
+It registers a deliberately broken revision (the container exits at once), rolls it out, and polls until ECS has stopped the release and returned to the last good revision. This takes roughly 5 to 10 minutes. The previous task keeps serving requests meanwhile. Capture ECS → service → Events.
 
 ## Differences from the design
 
@@ -127,7 +163,7 @@ ECS replaces tasks gradually (minimum healthy 100 percent). If the new tasks nev
 | LLM key in Secrets Manager | The deployed service runs the `mock` provider. No key is needed or stored |
 | HTTPS | HTTP only. HTTPS needs a domain and an ACM certificate |
 | Terraform state in a private versioned S3 bucket | Local state, git-ignored. Fine for one person and a short-lived environment |
-| Deployment by GitHub Actions through OIDC | Manual scripts today (M4) |
+| Deployment by GitHub Actions through OIDC | Written (`deploy.yml`, OIDC role in Terraform) and checked by CI, not yet run against AWS (M4) |
 | Custom metrics for LLM latency and errors | Standard ALB, ECS and RDS metrics only (M5) |
 
 ## Troubleshooting

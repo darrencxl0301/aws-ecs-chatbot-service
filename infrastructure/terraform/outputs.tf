@@ -1,3 +1,8 @@
+output "github_deploy_role_arn" {
+  description = "Set as the GitHub repository variable AWS_ROLE_ARN"
+  value       = module.github_oidc.role_arn
+}
+
 output "region" {
   value = var.region
 }

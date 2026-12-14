@@ -3,7 +3,7 @@
 **A small chat API used to show how a service is deployed, secured, delivered, monitored and recovered on AWS.**
 The application is deliberately minimal. The engineering around it is the point: containers on ECS Fargate, PostgreSQL on RDS with tested backups and tuned queries, Terraform, GitHub Actions with OIDC, Secrets Manager, CloudWatch and automatic rollback.
 
-> **Status: M1 and the first AWS deployment (M3) are done and evidenced.** CI/CD with OIDC (M4) is next. Every capability below carries one of four labels, so a reader can always tell what was built here and what is knowledge from elsewhere:
+> **Status: M1 and the first AWS deployment (M3) are done and evidenced.** The CI/CD pipeline with OIDC (M4) and the scaling and rollback demos (M5) are written and checked by CI, and wait for a short live session to be run and evidenced. Every capability below carries one of four labels, so a reader can always tell what was built here and what is knowledge from elsewhere:
 > ✅ done here, with evidence in [`docs/evidence/`](docs/evidence/) · 📚 covered in AWS Academy coursework, not built here · 📐 design only · ⬜ planned
 
 ## Background and scope
@@ -24,7 +24,7 @@ The two courses are broad. This table lists what they cover, based on the publis
 | Other compute | EC2, Lambda, Elastic Beanstalk (both) | Not used; Fargate chosen instead, see [design decisions](docs/architecture.md) | 📚 |
 | Storage | S3, EBS, EFS (both) | S3 uploads through an IAM role | ✅ [evidence](docs/evidence/m3-s3-upload.png) |
 | Databases | RDS (both); DynamoDB, Aurora, Redshift | RDS PostgreSQL in private subnets, role separation, tuning | ✅ RDS deployed ([evidence](docs/evidence/m3-rds-instance.png)). ⬜ role separation and tuning (M6) |
-| Security and identity | IAM, shared responsibility (both); KMS, Cognito, Organizations (Architecting) | IAM roles, GitHub OIDC, Secrets Manager, encryption at rest and in transit | ✅ IAM roles and Secrets Manager injection ([evidence](docs/evidence/m3-deploy-output.txt)). ⬜ GitHub OIDC (M4) |
+| Security and identity | IAM, shared responsibility (both); KMS, Cognito, Organizations (Architecting) | IAM roles, GitHub OIDC, Secrets Manager, encryption at rest and in transit | ✅ IAM roles and Secrets Manager injection ([evidence](docs/evidence/m3-deploy-output.txt)). ⬜ GitHub OIDC role and pipeline written, not yet run (M4) |
 | Monitoring, elasticity, availability | CloudWatch, ELB, Auto Scaling (both); multi-AZ design, Route 53 failover (Architecting) | CloudWatch dashboard and alarms, ALB, ECS autoscaling, automatic rollback; Multi-AZ database as design only | ✅ dashboard and alarms ([evidence](docs/evidence/m3-dashboard-top.png)). ⬜ autoscaling and rollback demonstrations (M5). 📐 Multi-AZ |
 | Infrastructure as code | CloudFormation (Architecting) | Terraform, a different tool for the same practice | ✅ [evidence](docs/evidence/m3-deploy-output.txt) |
 | Disaster recovery | Backup strategies, RPO and RTO (Architecting) | Point-in-time and snapshot restore drill with measured RTO and RPO; cross-region copy as design only | ⬜ M6, 📐 |
@@ -93,13 +93,13 @@ flowchart LR
 | S3 uploads through the task role, no stored keys | ✅ | [uploaded object](docs/evidence/m3-s3-upload.png) |
 | Database roles separated, app role cannot run DDL | ⬜ planned | |
 | CI: lint, tests on real PostgreSQL, migration check, Docker build | ✅ | [Actions run](docs/evidence/m1-ci-green.png) |
-| CD: push to main builds, migrates, deploys, smoke tests | ⬜ planned | |
+| CD: push to main builds, migrates, deploys, smoke tests | ⬜ written ([`deploy.yml`](.github/workflows/deploy.yml), [OIDC role](infrastructure/terraform/modules/github_oidc/main.tf)), not yet run against AWS | |
 | Secrets Manager injected at task start (RDS-managed database credentials) | ✅ | `/readyz` returns ready in the [smoke test](docs/evidence/m3-deploy-output.txt) |
 | Point-in-time recovery drill with measured RTO and RPO | ⬜ planned | |
 | Query tuning with `EXPLAIN ANALYZE` before and after | ⬜ planned | |
 | CloudWatch dashboard and alarms | ✅ created and reporting. Alarm firing not yet exercised | [dashboard](docs/evidence/m3-dashboard-top.png), [alarms](docs/evidence/m3-cloudwatch-alarms.png) |
-| Autoscaling (target tracking), shown with a load test | ⬜ configured in Terraform, load test pending | |
-| Automatic rollback via ECS deployment circuit breaker | ⬜ configured in Terraform, rollback not yet demonstrated | |
+| Autoscaling (target tracking), shown with a load test | ⬜ configured in Terraform, [load test script](scripts/load_test.py) written, not yet run | |
+| Automatic rollback via ECS deployment circuit breaker | ⬜ configured in Terraform, [demo script](scripts/demo_rollback.sh) written, not yet run | |
 | HTTPS (needs a domain and ACM certificate) | ⬜ optional | |
 | User authentication | ❌ out of scope for v1 | |
 | Multi-AZ database, cross-region backups | 📐 design only | |
@@ -143,14 +143,18 @@ aws-ecs-chatbot-service/
 ├── db/
 │   └── migrations/     # Alembic versions
 ├── infrastructure/
-│   └── terraform/      # modules: network, ecr, alb, ecs, rds, s3, iam, monitoring
+│   └── terraform/      # modules: network, ecr, alb, ecs, rds, s3, iam, github_oidc, monitoring
 ├── scripts/
 │   ├── build_and_push.sh   # build the image and push it to ECR
 │   ├── run_migration.sh    # run the migration as a one-off ECS task
-│   └── smoke_test.sh       # /healthz, /readyz and /chat through the ALB
+│   ├── smoke_test.sh       # /healthz, /readyz and /chat through the ALB
+│   ├── deploy_release.sh   # register revisions, migrate, roll out, verify (used by deploy.yml)
+│   ├── lib_ecs.sh          # shared helpers for the release and demo scripts
+│   ├── load_test.py        # sustained load to trigger autoscaling, prints progress
+│   └── demo_rollback.sh    # roll out a broken release and watch ECS roll it back
 ├── .github/workflows/
-│   ├── ci.yml          # lint, tests on PostgreSQL, Docker build, terraform fmt and validate
-│   └── deploy.yml      # (planned, M4) main: build, push, migrate, deploy, smoke test
+│   ├── ci.yml          # lint, tests on PostgreSQL, Docker build, terraform fmt and validate, shellcheck, actionlint
+│   └── deploy.yml      # main: OIDC, build, push, migrate, roll out, smoke test (written, not yet run)
 ├── docs/
 │   ├── architecture.md
 │   ├── dba-runbook.md
@@ -172,8 +176,8 @@ aws-ecs-chatbot-service/
 | M1 ✅ | App and PostgreSQL run locally in Docker Compose | `POST /chat` stores and returns a conversation; tests pass |
 | M2 | ~~First manual deploy by hand~~ Skipped: the first deployment goes through Terraform so resources exist for as short a time as possible | n/a |
 | M3 ✅ | Everything in Terraform | `terraform apply` builds it and the smoke test passes. Destroy is confirmed separately in the status table |
-| M4 | CI/CD with OIDC and migrations | A push to main updates the running service with no manual step |
-| M5 | Observability and reliability | Dashboard, alarms, health checks, autoscaling under load, a demonstrated rollback |
+| M4 | CI/CD with OIDC and migrations. **Written; first live run pending** | A push to main updates the running service with no manual step |
+| M5 | Observability and reliability. Dashboard and alarms done; **load test and rollback demo scripts written, runs pending** | Dashboard, alarms, health checks, autoscaling under load, a demonstrated rollback |
 | M6 | Database drills (optional) | Role verification, PITR and snapshot restore timed, tuning experiments recorded |
 | M7 | Evidence and write-up | Screenshots, workflow runs, demo video, cost notes |
 

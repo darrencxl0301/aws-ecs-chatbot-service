@@ -1,0 +1,96 @@
+name: Deploy
+
+# Build the image, run the database migration, roll the service over and smoke test it.
+# AWS access comes from GitHub OIDC: the workflow exchanges a short-lived token for temporary
+# credentials of a role that only this repository's main branch can assume. No access key is
+# stored in GitHub.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - db/**
+      - Dockerfile
+      - requirements.txt
+      - alembic.ini
+      - scripts/**
+      - .github/workflows/deploy.yml
+  workflow_dispatch:
+
+# One release at a time, and never cancel a release that is halfway through.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  NAME: chat-dev
+
+jobs:
+  deploy:
+    # The environment only exists while it is deployed (it is destroyed after every session).
+    # Set the repository variable DEPLOY_ENABLED to "true" while it is up. Otherwise this job is
+    # skipped instead of failing.
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assume the deploy role through OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE="${REGISTRY}/${NAME}:${GITHUB_SHA::7}"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Migrate, roll out and verify
+        run: scripts/deploy_release.sh
+
+      - name: Allow this runner on the load balancer for the smoke test
+        run: |
+          RUNNER_IP="$(curl -fsS https://checkip.amazonaws.com)"
+          ALB_SG="$(aws elbv2 describe-load-balancers --names "${NAME}-alb" \
+            --query 'LoadBalancers[0].SecurityGroups[0]' --output text)"
+          aws ec2 authorize-security-group-ingress --group-id "$ALB_SG" \
+            --ip-permissions "IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=${RUNNER_IP}/32,Description=github-actions-smoke-test}]"
+          echo "RUNNER_IP=${RUNNER_IP}" >> "$GITHUB_ENV"
+          echo "ALB_SG=${ALB_SG}" >> "$GITHUB_ENV"
+
+      - name: Smoke test through the load balancer
+        run: |
+          ALB_DNS="$(aws elbv2 describe-load-balancers --names "${NAME}-alb" \
+            --query 'LoadBalancers[0].DNSName' --output text)"
+          scripts/smoke_test.sh "http://${ALB_DNS}"
+
+      - name: Remove the runner from the load balancer
+        if: ${{ always() && env.RUNNER_IP != '' }}
+        run: |
+          aws ec2 revoke-security-group-ingress --group-id "$ALB_SG" \
+            --ip-permissions "IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=${RUNNER_IP}/32}]"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Deployed"
+            echo ""
+            echo "- Image: \`${IMAGE}\`"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Credentials: temporary, from GitHub OIDC (no stored access key)"
+          } >> "$GITHUB_STEP_SUMMARY"

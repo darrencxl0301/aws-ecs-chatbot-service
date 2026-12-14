@@ -59,6 +59,12 @@ variable "db_backup_retention_days" {
   default = 7
 }
 
+variable "github_repository" {
+  description = "GitHub repository (owner/name) whose main branch may deploy through OIDC"
+  type        = string
+  default     = "darrencxl0301/aws-ecs-chatbot-service"
+}
+
 variable "alert_email" {
   description = "Email for CloudWatch alarm notifications (needs confirming from the inbox). Empty disables it."
   type        = string

@@ -99,6 +99,20 @@ module "ecs" {
   depends_on = [module.alb]
 }
 
+module "github_oidc" {
+  source = "./modules/github_oidc"
+
+  name               = local.prefix
+  github_repository  = var.github_repository
+  account_id         = data.aws_caller_identity.current.account_id
+  region             = var.region
+  project_tag        = var.name
+  ecr_repository_arn = module.ecr.repository_arn
+  execution_role_arn = module.iam.execution_role_arn
+  task_role_arn      = module.iam.task_role_arn
+  log_group_name     = module.ecs.log_group_name
+}
+
 module "monitoring" {
   source = "./modules/monitoring"
 

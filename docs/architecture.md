@@ -118,6 +118,8 @@ Other controls
 5. Wait for service stability. If new tasks fail health checks, the deployment circuit breaker rolls back automatically.
 6. Smoke test `/readyz` through the ALB; fail the workflow if the app cannot reach its database.
 
+Implementation note: `ci.yml` runs `terraform fmt`, `init` and `validate` plus shellcheck and actionlint. It does not run `terraform plan`, which would need AWS credentials in pull requests. `terraform apply` is run by a person from a terminal, not by a workflow.
+
 Migration rule: schema changes must be backward compatible with the previous app version (add first, remove later), because an application rollback does not roll back the schema.
 
 Infrastructure changes (`terraform apply`) are a manual `workflow_dispatch` with an approval step, so a merge cannot silently change networking or IAM.

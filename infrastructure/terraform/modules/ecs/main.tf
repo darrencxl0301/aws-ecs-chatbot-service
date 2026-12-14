@@ -217,8 +217,9 @@ resource "aws_ecs_service" "app" {
   }
 
   lifecycle {
-    # Autoscaling owns the task count after creation.
-    ignore_changes = [desired_count]
+    # Autoscaling owns the task count after creation. The deployment pipeline registers new
+    # task definition revisions and points the service at them, so Terraform must not undo that.
+    ignore_changes = [desired_count, task_definition]
   }
 }
 

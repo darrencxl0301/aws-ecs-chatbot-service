@@ -134,6 +134,27 @@ def ecs_task_counts(cluster: str, service: str, region: str) -> str:
         return "-"
 
 
+def default_region() -> str:
+    """The region Terraform deployed to, else AWS_REGION / AWS_DEFAULT_REGION, else Sydney.
+
+    A stale AWS_DEFAULT_REGION in the terminal would otherwise point the calls at a region the
+    account is not allowed to use.
+    """
+    try:
+        result = subprocess.run(
+            ["terraform", "-chdir=infrastructure/terraform", "output", "-raw", "region"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+        )
+        if result.stdout.strip():
+            return result.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or "ap-southeast-2"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
@@ -149,10 +170,8 @@ def main() -> None:
     parser.add_argument("--service", default="app", help="ECS service, for the task count column")
     parser.add_argument(
         "--region",
-        default=os.environ.get("AWS_REGION")
-        or os.environ.get("AWS_DEFAULT_REGION")
-        or "ap-southeast-2",
-        help="AWS region of the cluster (default: AWS_REGION, AWS_DEFAULT_REGION, ap-southeast-2)",
+        default=default_region(),
+        help="AWS region of the cluster (default: the region Terraform deployed to)",
     )
     args = parser.parse_args()
 

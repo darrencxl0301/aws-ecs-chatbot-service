@@ -1,0 +1,56 @@
+M4: GitHub Actions deploys to ECS through OIDC, no AWS key is stored anywhere
+The AWS account ID is masked. Nothing else was changed.
+
+Workflow: .github/workflows/deploy.yml (runs on push to main and on manual dispatch).
+Role: chat-dev-github-deploy, which only this repository's main branch can assume, with least-privilege permissions.
+
+---------------------------------------------------------------------
+1. What failed first, and why (kept because it is the useful part)
+---------------------------------------------------------------------
+Run 49255824880, run 49257307367 and the push run for da67f25 (before the role was updated) stopped at the first AWS step:
+  Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity
+The trust policy expected the subject  repo:<owner>/<repo>:ref:refs/heads/main.
+A temporary debug step printed the claims GitHub really sends (claims only, never the token):
+  "sub": "repo:darrencxl0301@129241041/aws-ecs-chatbot-service@1495016678:ref:refs/heads/main"
+  "aud": "sts.amazonaws.com"
+  "repository": "darrencxl0301/aws-ecs-chatbot-service"
+  "ref": "refs/heads/main"
+  "job_workflow_ref": "darrencxl0301/aws-ecs-chatbot-service/.github/workflows/deploy.yml@refs/heads/main"
+The subject now carries the numeric owner and repository IDs. Fix (commit da67f25): the trust policy
+pins those IDs, which also means a renamed or re-created repository cannot assume the role.
+It was applied with terraform apply (2 resources changed).
+
+---------------------------------------------------------------------
+2. Successful run for commit e06bd64 (run 49261802389)
+---------------------------------------------------------------------
+Steps:
+  success  Set up job
+  success  Run actions/checkout@v4
+  success  Show the OIDC claims GitHub will present (debug, claims only)
+  success  Assume the deploy role through OIDC
+  success  Log in to ECR
+  success  Build and push the image
+  success  Migrate, roll out and verify
+  success  Allow this runner on the load balancer for the smoke test
+  success  Smoke test through the load balancer
+  success  Remove the runner from the load balancer
+  success  Summary
+  success  Post Log in to ECR
+  success  Post Assume the deploy role through OIDC
+  success  Post Run actions/checkout@v4
+  success  Complete job
+
+Release script and smoke test output:
+==> [1/5] Registering task definition revisions for ************.dkr.ecr.ap-southeast-2.amazonaws.com/chat-dev:e06bd64
+==> [2/5] Running database migrations
+==> [3/5] Rolling the service over (circuit breaker rolls back a bad release)
+==> [4/5] Checking the load balancer targets
+    all targets healthy
+==> [5/5] Release complete: ************.dkr.ecr.ap-southeast-2.amazonaws.com/chat-dev:e06bd64
+==> GET http://chat-dev-alb-1030547272.ap-southeast-2.elb.amazonaws.com/healthz (liveness: process is up)
+{"status":"ok"}
+==> GET http://chat-dev-alb-1030547272.ap-southeast-2.elb.amazonaws.com/readyz (readiness: the app can reach PostgreSQL)
+{"status":"ready"}
+==> POST http://chat-dev-alb-1030547272.ap-southeast-2.elb.amazonaws.com/chat (mock provider, no external API cost)
+{"session_id":"0997afa1-3ab9-4113-a79a-14d3eab248f6","reply":"[mock] You said: hello from the smoke test","provider":"mock","tokens_in":5,"tokens_out":8}
+Smoke test passed.

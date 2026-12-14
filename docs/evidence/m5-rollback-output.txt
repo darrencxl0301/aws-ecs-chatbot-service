@@ -1,0 +1,37 @@
+M5: automatic rollback with the ECS deployment circuit breaker
+The AWS account ID is masked. Nothing else was changed.
+
+Command: export AWS_DEFAULT_REGION=ap-southeast-2 && scripts/demo_rollback.sh
+(The export is needed only because the terminal had a stale region. The script now reads it from Terraform.)
+
+A broken revision (same image, the container exits immediately) is rolled out to a service that has
+3 healthy tasks. ECS cannot start the new tasks, marks the deployment failed and goes back to the last good
+revision. The previous (ACTIVE) deployment stays at 3 running tasks the whole time. Traffic was not measured during the rollback.
+
+==> Current (good) task definition: arn:aws:ecs:ap-southeast-2:************:task-definition/chat-dev-app:4
+==> Registering a broken revision: same image, but the container exits with an error
+    arn:aws:ecs:ap-southeast-2:************:task-definition/chat-dev-app:5
+==> Rolling it out
+    10:32:35  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       0 ACTIVE        COMPLETED     3       0
+    10:32:52  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       0 ACTIVE        COMPLETED     3       0
+    10:33:10  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       0 ACTIVE        COMPLETED     3       0
+    10:33:27  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       0 ACTIVE        COMPLETED     3       0
+    10:33:45  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       0 ACTIVE        COMPLETED     3       0
+    10:34:02  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       1 ACTIVE        COMPLETED     3       0
+    10:34:20  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       1 ACTIVE        COMPLETED     3       0
+    10:34:37  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       1 ACTIVE        COMPLETED     3       0
+    10:34:55  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       2 ACTIVE        COMPLETED     3       0
+    10:35:12  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     0       4 ACTIVE        COMPLETED     3       0
+    10:35:30  deployments (status, rollout, running, failed): PRIMARY   IN_PROGRESS     3       0 ACTIVE        FAILED0       4
+==> Rolled back automatically to arn:aws:ecs:ap-southeast-2:************:task-definition/chat-dev-app:4
+==> Recent service events (the evidence):
+2026-12-14T10:35:24.704000+00:00        (service app) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:ap-southeast-2:************:targetgroup/chat-dev-tg/9ca52bdac8f10862)
+2026-12-14T10:35:24.609000+00:00        (service app) registered 1 targets in (target-group arn:aws:elasticloadbalancing:ap-southeast-2:************:targetgroup/chat-dev-tg/9ca52bdac8f10862)
+2026-12-14T10:35:22.406000+00:00        (service app) rolling back to deployment ecs-svc/2132810664749300272.
+2026-12-14T10:35:22.405000+00:00        (service app) (deployment ecs-svc/3692054036723323349) deployment failed: tasks failed to start.
+2026-12-14T10:35:20.599000+00:00        (service app) registered 1 targets in (target-group arn:aws:elasticloadbalancing:ap-southeast-2:************:targetgroup/chat-dev-tg/9ca52bdac8f10862)
+2026-12-14T10:35:11.641000+00:00        (service app) has started 1 tasks: (task a4549b85789b431dbbd0cd3afae7225d).
+2026-12-14T10:35:01.804000+00:00        (service app) has started 1 tasks: (task 48335387f3a2400bb338d42ec35b8d12).
+2026-12-14T10:34:51.919000+00:00        (service app) has started 1 tasks: (task 310402984e0941db9cfad8937385d47e).
+
+The ECS console view of the same events is in m5-rollback-events.png (times there are UTC+8).

@@ -1,0 +1,159 @@
+M5: autoscaling under load (target tracking on average CPU, 50 percent, 1 to 3 tasks, task size 0.25 vCPU / 512 MiB)
+The AWS account ID is masked. Nothing else was changed.
+
+Two runs are kept on purpose. The first one was invalid and is shown so the second one can be trusted.
+
+=====================================================================
+RUN 1 (invalid): 60 clients, every request on a NEW TCP connection
+=====================================================================
+Result: 2579 successful requests, 1423 errors. Throughput came in bursts of about 1000 requests
+roughly every 5 minutes and stalled in between, while the service was idle.
+Proof that the service was not the bottleneck (CloudWatch, per minute, UTC):
+  requests reaching the ALB : 09:53 131 | 09:54 897 | 09:55-09:57 26, 12, 11 | 09:58 396 | 09:59 611 | 10:00-10:02 31, 37, 18 | 10:03 427
+  ECS CPU average           : 09:54 66.9 percent | 09:55-09:57 about 2 percent | 09:59 52.3 percent | 10:00-10:02 about 2 percent
+  ECS events during the run : none (no task was replaced), and no scaling activity (CPU never stayed above 50 percent for 3 minutes)
+Probable cause (inferred, not proven): the load generator, a GitHub Codespace, ran out of source ports after
+about 1000 new connections and had to wait for them to be released. Fix: the script now reuses one
+connection per client (commit e06bd64). Run 2 confirms it: no stalls, 2 errors in 32,800 requests.
+
+Full output of run 1:
+Load test: 60 clients for 600s against http://chat-dev-alb-1030547272.ap-southeast-2.elb.amazonaws.com/chat
+[  10s/600s]   20.0 req/s  errors    0  p50   2115 ms  p95   4491 ms  tasks running/desired -
+[  21s/600s]   24.8 req/s  errors    0  p50   2099 ms  p95   5291 ms  tasks running/desired -
+[  32s/600s]   26.1 req/s  errors    1  p50   1984 ms  p95   4687 ms  tasks running/desired -
+[  43s/600s]   24.0 req/s  errors    0  p50   1911 ms  p95   4494 ms  tasks running/desired -
+[  53s/600s]    0.2 req/s  errors    0  p50   3404 ms  p95   3404 ms  tasks running/desired -
+[  64s/600s]    5.5 req/s  errors   60  p50  20020 ms  p95  20023 ms  tasks running/desired -
+[  75s/600s]    0.9 req/s  errors    0  p50  10221 ms  p95  10229 ms  tasks running/desired -
+[  86s/600s]    5.5 req/s  errors   53  p50  20022 ms  p95  20025 ms  tasks running/desired -
+[  97s/600s]    1.0 req/s  errors    7  p50  20016 ms  p95  20022 ms  tasks running/desired -
+[ 108s/600s]    5.1 req/s  errors   50  p50  20020 ms  p95  20023 ms  tasks running/desired -
+[ 119s/600s]    1.0 req/s  errors   11  p50  20019 ms  p95  20023 ms  tasks running/desired -
+[ 129s/600s]    4.6 req/s  errors   50  p50  20021 ms  p95  20023 ms  tasks running/desired -
+[ 140s/600s]    3.0 req/s  errors   31  p50  20020 ms  p95  20025 ms  tasks running/desired -
+[ 151s/600s]    3.2 req/s  errors   35  p50  20021 ms  p95  20065 ms  tasks running/desired -
+[ 162s/600s]    4.6 req/s  errors   50  p50  20021 ms  p95  20024 ms  tasks running/desired -
+[ 173s/600s]    1.8 req/s  errors   11  p50  20015 ms  p95  20023 ms  tasks running/desired -
+[ 184s/600s]    4.2 req/s  errors   44  p50  20020 ms  p95  20023 ms  tasks running/desired -
+[ 194s/600s]    1.5 req/s  errors   16  p50  20022 ms  p95  20024 ms  tasks running/desired -
+[ 205s/600s]    4.2 req/s  errors   45  p50  20017 ms  p95  20023 ms  tasks running/desired -
+[ 216s/600s]    1.4 req/s  errors   15  p50  20021 ms  p95  20029 ms  tasks running/desired -
+[ 227s/600s]    4.1 req/s  errors   45  p50  20019 ms  p95  20024 ms  tasks running/desired -
+[ 238s/600s]    2.4 req/s  errors   15  p50  20012 ms  p95  20023 ms  tasks running/desired -
+[ 249s/600s]    3.6 req/s  errors   39  p50  20021 ms  p95  20023 ms  tasks running/desired -
+[ 260s/600s]    2.5 req/s  errors   27  p50  20020 ms  p95  20024 ms  tasks running/desired -
+[ 270s/600s]    3.7 req/s  errors   40  p50  20022 ms  p95  20024 ms  tasks running/desired -
+[ 281s/600s]    3.9 req/s  errors   43  p50  20022 ms  p95  20023 ms  tasks running/desired -
+[ 292s/600s]    9.2 req/s  errors   29  p50   7494 ms  p95  20023 ms  tasks running/desired -
+[ 303s/600s]   24.1 req/s  errors    2  p50   2341 ms  p95  11260 ms  tasks running/desired -
+[ 314s/600s]   22.7 req/s  errors    0  p50   1692 ms  p95   7897 ms  tasks running/desired -
+[ 325s/600s]   26.2 req/s  errors    0  p50   1609 ms  p95   7803 ms  tasks running/desired -
+[ 336s/600s]   12.8 req/s  errors    0  p50   1288 ms  p95   5437 ms  tasks running/desired -
+[ 346s/600s]    1.5 req/s  errors   14  p50  20015 ms  p95  20025 ms  tasks running/desired -
+[ 357s/600s]    4.2 req/s  errors   45  p50  20020 ms  p95  20023 ms  tasks running/desired -
+[ 368s/600s]    3.1 req/s  errors   29  p50  20020 ms  p95  20023 ms  tasks running/desired -
+[ 379s/600s]    3.4 req/s  errors   28  p50  20019 ms  p95  20024 ms  tasks running/desired -
+[ 390s/600s]    4.5 req/s  errors   47  p50  20022 ms  p95  20025 ms  tasks running/desired -
+[ 402s/600s]    1.7 req/s  errors   13  p50  20022 ms  p95  20024 ms  tasks running/desired -
+[ 413s/600s]    4.1 req/s  errors   44  p50  20022 ms  p95  20024 ms  tasks running/desired -
+[ 424s/600s]    1.9 req/s  errors   18  p50  20022 ms  p95  20025 ms  tasks running/desired -
+[ 435s/600s]    4.8 req/s  errors   42  p50  20020 ms  p95  20024 ms  tasks running/desired -
+[ 446s/600s]    2.3 req/s  errors   25  p50  20021 ms  p95  20024 ms  tasks running/desired -
+[ 457s/600s]    4.2 req/s  errors   41  p50  20021 ms  p95  20024 ms  tasks running/desired -
+[ 468s/600s]    3.8 req/s  errors   22  p50  20014 ms  p95  20023 ms  tasks running/desired -
+[ 479s/600s]    3.2 req/s  errors   30  p50  20021 ms  p95  20023 ms  tasks running/desired -
+[ 490s/600s]    3.8 req/s  errors   39  p50  20021 ms  p95  20024 ms  tasks running/desired -
+[ 500s/600s]    2.8 req/s  errors   30  p50  20022 ms  p95  20025 ms  tasks running/desired -
+[ 511s/600s]    2.8 req/s  errors   31  p50  20022 ms  p95  20024 ms  tasks running/desired -
+[ 523s/600s]    3.4 req/s  errors   29  p50  20021 ms  p95  20023 ms  tasks running/desired -
+[ 534s/600s]    3.7 req/s  errors   32  p50  20019 ms  p95  20025 ms  tasks running/desired -
+[ 545s/600s]    2.3 req/s  errors   25  p50  20022 ms  p95  20023 ms  tasks running/desired -
+[ 555s/600s]    4.3 req/s  errors   38  p50  20019 ms  p95  20023 ms  tasks running/desired -
+[ 566s/600s]    3.0 req/s  errors   26  p50  20021 ms  p95  20024 ms  tasks running/desired -
+[ 577s/600s]    3.7 req/s  errors   35  p50  20022 ms  p95  20024 ms  tasks running/desired -
+[ 588s/600s]   17.4 req/s  errors   18  p50   2412 ms  p95  20021 ms  tasks running/desired -
+[ 599s/600s]   20.2 req/s  errors    3  p50   2334 ms  p95  10229 ms  tasks running/desired -
+Done. 2579 successful requests, 1423 errors.
+
+=====================================================================
+RUN 2 (valid): 40 clients, one reused connection per client, 720 s
+=====================================================================
+What the numbers show:
+  0 to 340 s   : about 29 req/s, p50 about 1.0 s (one task is saturated)
+  345 to 700 s : about 60 req/s, p50 about 0.3 s (second task serving)
+  705 s onward : 81 to 89 req/s (third task serving)
+The 'tasks running/desired' column shows '-' because my terminal had a stale AWS_DEFAULT_REGION
+(ap-southeast-1) and the account only allows ap-southeast-2. The task counts below are therefore
+taken from the ECS console instead: m5-ecs-cluster-3-tasks.png (3 of 3 running) and
+m5-ecs-tasks-created-times.png (tasks created 19, 10 and 4 minutes before the screenshot, the
+first by the release and the other two by autoscaling). The scripts now read the region from Terraform.
+
+Load test: 40 clients for 720s against http://chat-dev-alb-1030547272.ap-southeast-2.elb.amazonaws.com/chat
+(task count unavailable: aws: [ERROR]: An error occurred (AccessDeniedException) when calling the DescribeServices operation: User: arn:aws:iam::************:user/AdministratorAccess is not authorized to perform: ecs:Describe)
+[  10s/720s]   27.2 req/s  errors    0  p50   1091 ms  p95   2794 ms  tasks running/desired -
+[  22s/720s]   28.4 req/s  errors    0  p50   1091 ms  p95   3111 ms  tasks running/desired -
+[  33s/720s]   28.8 req/s  errors    0  p50   1008 ms  p95   3800 ms  tasks running/desired -
+[  44s/720s]   28.4 req/s  errors    0  p50   1089 ms  p95   3107 ms  tasks running/desired -
+[  55s/720s]   29.0 req/s  errors    0  p50   1082 ms  p95   3399 ms  tasks running/desired -
+[  66s/720s]   28.7 req/s  errors    0  p50   1014 ms  p95   3297 ms  tasks running/desired -
+[  77s/720s]   28.7 req/s  errors    0  p50   1006 ms  p95   3897 ms  tasks running/desired -
+[  88s/720s]   28.4 req/s  errors    1  p50   1095 ms  p95   3195 ms  tasks running/desired -
+[  99s/720s]   28.5 req/s  errors    0  p50   1098 ms  p95   3114 ms  tasks running/desired -
+[ 110s/720s]   28.9 req/s  errors    0  p50   1086 ms  p95   3491 ms  tasks running/desired -
+[ 121s/720s]   29.0 req/s  errors    0  p50   1018 ms  p95   3099 ms  tasks running/desired -
+[ 132s/720s]   29.2 req/s  errors    0  p50   1085 ms  p95   3407 ms  tasks running/desired -
+[ 142s/720s]   29.0 req/s  errors    0  p50   1091 ms  p95   2882 ms  tasks running/desired -
+[ 153s/720s]   28.5 req/s  errors    0  p50   1091 ms  p95   3187 ms  tasks running/desired -
+[ 164s/720s]   28.7 req/s  errors    0  p50   1095 ms  p95   3188 ms  tasks running/desired -
+[ 175s/720s]   27.8 req/s  errors    0  p50   1094 ms  p95   3703 ms  tasks running/desired -
+[ 186s/720s]   29.0 req/s  errors    0  p50   1016 ms  p95   3302 ms  tasks running/desired -
+[ 197s/720s]   28.9 req/s  errors    0  p50   1010 ms  p95   3306 ms  tasks running/desired -
+[ 208s/720s]   29.0 req/s  errors    0  p50   1010 ms  p95   3406 ms  tasks running/desired -
+[ 219s/720s]   29.4 req/s  errors    0  p50   1089 ms  p95   3308 ms  tasks running/desired -
+[ 230s/720s]   28.8 req/s  errors    0  p50   1007 ms  p95   3596 ms  tasks running/desired -
+[ 241s/720s]   30.9 req/s  errors    0  p50    996 ms  p95   3189 ms  tasks running/desired -
+[ 251s/720s]   30.0 req/s  errors    0  p50   1000 ms  p95   3215 ms  tasks running/desired -
+[ 262s/720s]   30.1 req/s  errors    0  p50    999 ms  p95   3388 ms  tasks running/desired -
+[ 273s/720s]   30.6 req/s  errors    0  p50   1000 ms  p95   3284 ms  tasks running/desired -
+[ 284s/720s]   30.1 req/s  errors    0  p50   1001 ms  p95   3198 ms  tasks running/desired -
+[ 295s/720s]   30.1 req/s  errors    0  p50   1004 ms  p95   3299 ms  tasks running/desired -
+[ 306s/720s]   30.2 req/s  errors    0  p50   1003 ms  p95   3008 ms  tasks running/desired -
+[ 317s/720s]   29.0 req/s  errors    0  p50   1006 ms  p95   3299 ms  tasks running/desired -
+[ 328s/720s]   30.0 req/s  errors    0  p50   1007 ms  p95   3013 ms  tasks running/desired -
+[ 338s/720s]   29.9 req/s  errors    0  p50    998 ms  p95   3181 ms  tasks running/desired -
+[ 349s/720s]   39.6 req/s  errors    0  p50    802 ms  p95   2785 ms  tasks running/desired -
+[ 360s/720s]   59.6 req/s  errors    0  p50    302 ms  p95   2197 ms  tasks running/desired -
+[ 371s/720s]   59.1 req/s  errors    0  p50    339 ms  p95   2127 ms  tasks running/desired -
+[ 382s/720s]   60.7 req/s  errors    0  p50    146 ms  p95   2209 ms  tasks running/desired -
+[ 393s/720s]   60.4 req/s  errors    0  p50    304 ms  p95   2098 ms  tasks running/desired -
+[ 404s/720s]   59.3 req/s  errors    0  p50    314 ms  p95   2095 ms  tasks running/desired -
+[ 415s/720s]   59.4 req/s  errors    0  p50    291 ms  p95   2109 ms  tasks running/desired -
+[ 426s/720s]   59.5 req/s  errors    0  p50    126 ms  p95   2367 ms  tasks running/desired -
+[ 437s/720s]   60.7 req/s  errors    0  p50    172 ms  p95   2179 ms  tasks running/desired -
+[ 447s/720s]   59.3 req/s  errors    0  p50    310 ms  p95   2287 ms  tasks running/desired -
+[ 458s/720s]   57.4 req/s  errors    0  p50    299 ms  p95   2245 ms  tasks running/desired -
+[ 469s/720s]   59.1 req/s  errors    0  p50    247 ms  p95   2063 ms  tasks running/desired -
+[ 480s/720s]   59.6 req/s  errors    0  p50    298 ms  p95   2110 ms  tasks running/desired -
+[ 491s/720s]   59.6 req/s  errors    0  p50    134 ms  p95   2353 ms  tasks running/desired -
+[ 502s/720s]   60.8 req/s  errors    0  p50    126 ms  p95   2098 ms  tasks running/desired -
+[ 513s/720s]   59.5 req/s  errors    0  p50    213 ms  p95   2169 ms  tasks running/desired -
+[ 524s/720s]   57.6 req/s  errors    0  p50    200 ms  p95   2180 ms  tasks running/desired -
+[ 535s/720s]   57.8 req/s  errors    0  p50    382 ms  p95   2401 ms  tasks running/desired -
+[ 546s/720s]   58.5 req/s  errors    0  p50    135 ms  p95   2194 ms  tasks running/desired -
+[ 556s/720s]   57.9 req/s  errors    1  p50    215 ms  p95   2198 ms  tasks running/desired -
+[ 567s/720s]   58.8 req/s  errors    0  p50    267 ms  p95   2395 ms  tasks running/desired -
+[ 578s/720s]   57.8 req/s  errors    0  p50    309 ms  p95   2312 ms  tasks running/desired -
+[ 589s/720s]   57.2 req/s  errors    0  p50    376 ms  p95   2393 ms  tasks running/desired -
+[ 600s/720s]   58.7 req/s  errors    0  p50    302 ms  p95   2359 ms  tasks running/desired -
+[ 611s/720s]   59.1 req/s  errors    0  p50    124 ms  p95   2371 ms  tasks running/desired -
+[ 622s/720s]   59.5 req/s  errors    0  p50    305 ms  p95   2164 ms  tasks running/desired -
+[ 633s/720s]   60.6 req/s  errors    0  p50    302 ms  p95   2184 ms  tasks running/desired -
+[ 644s/720s]   59.6 req/s  errors    0  p50    240 ms  p95   2174 ms  tasks running/desired -
+[ 654s/720s]   60.5 req/s  errors    0  p50    298 ms  p95   2284 ms  tasks running/desired -
+[ 665s/720s]   59.9 req/s  errors    0  p50    292 ms  p95   2203 ms  tasks running/desired -
+[ 676s/720s]   59.9 req/s  errors    0  p50    131 ms  p95   2098 ms  tasks running/desired -
+[ 687s/720s]   60.6 req/s  errors    0  p50    297 ms  p95   2177 ms  tasks running/desired -
+[ 698s/720s]   59.6 req/s  errors    0  p50    298 ms  p95   2278 ms  tasks running/desired -
+[ 709s/720s]   80.8 req/s  errors    0  p50    115 ms  p95   1800 ms  tasks running/desired -
+[ 720s/720s]   89.0 req/s  errors    0  p50    113 ms  p95   1675 ms  tasks running/desired -
+Done. 32798 successful requests, 2 errors.

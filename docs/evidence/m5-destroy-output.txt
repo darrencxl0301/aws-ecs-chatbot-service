@@ -1,0 +1,7 @@
+Second session: terraform -chdir=infrastructure/terraform destroy
+
+Destroy complete! Resources: 63 destroyed.
+
+(63 = 2 resources created first by `terraform apply -target=module.ecr`, so the image could be pushed,
+plus the 61 created by the full apply. The first session was the same: 2 + 58 = 60.
+The OIDC provider and the deploy role are created and destroyed together with everything else.)

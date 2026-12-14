@@ -5,6 +5,14 @@
 NAME="${NAME:-chat-dev}"
 CLUSTER="${CLUSTER:-$NAME}"
 SERVICE="${SERVICE:-app}"
+# Region: AWS_REGION (set by GitHub Actions) wins, then the region Terraform deployed to, then a
+# region that happens to be exported in the shell. A stale AWS_DEFAULT_REGION in the terminal must
+# not send the calls to another region (an account restricted to its home region answers
+# AccessDenied there).
+if [[ -z "${AWS_REGION:-}" ]]; then
+  AWS_REGION="$(terraform -chdir="$(dirname "${BASH_SOURCE[0]}")/../infrastructure/terraform" \
+    output -raw region 2>/dev/null || true)"
+fi
 AWS_DEFAULT_REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-ap-southeast-2}}"
 export AWS_DEFAULT_REGION
 

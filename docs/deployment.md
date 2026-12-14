@@ -163,7 +163,7 @@ It registers a deliberately broken revision (the container exits at once), rolls
 | LLM key in Secrets Manager | The deployed service runs the `mock` provider. No key is needed or stored |
 | HTTPS | HTTP only. HTTPS needs a domain and an ACM certificate |
 | Terraform state in a private versioned S3 bucket | Local state, git-ignored. Fine for one person and a short-lived environment |
-| Deployment by GitHub Actions through OIDC | Written (`deploy.yml`, OIDC role in Terraform) and checked by CI, not yet run against AWS (M4) |
+| Deployment by GitHub Actions through OIDC | Done and evidenced ([run log](evidence/m4-deploy-pipeline.txt)). The trust policy pins the numeric owner and repository IDs that GitHub puts in the token subject |
 | Custom metrics for LLM latency and errors | Standard ALB, ECS and RDS metrics only (M5) |
 
 ## Troubleshooting

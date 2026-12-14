@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-labelledby="t d">
+<title id="t">aws-ecs-chatbot-service</title>
+<desc id="d">A request path from the browser through a load balancer and ECS Fargate tasks to PostgreSQL, a delivery pipeline above it, and five headline results.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1324"/><stop offset="1" stop-color="#16294a"/></linearGradient>
+<radialGradient id="glow" cx="0.85" cy="0.05" r="0.6"><stop offset="0" stop-color="#2f7de1" stop-opacity="0.35"/><stop offset="1" stop-color="#2f7de1" stop-opacity="0"/></radialGradient>
+<marker id="head-5aa9ff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5aa9ff"/></marker>
+<marker id="head-ffa05c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffa05c"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="520" rx="24" fill="url(#bg)" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="520" rx="24" fill="url(#glow)" stroke="none" stroke-width="1.5"/>
+<text x="60" y="92" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="46" font-weight="800" fill="#ffffff" text-anchor="start" fill-opacity="1.0">aws-ecs-chatbot-service</text>
+<text x="60" y="132" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#b9c6df" text-anchor="start" fill-opacity="1.0">A deliberately tiny chat API, and everything it takes to run it properly on AWS:</text>
+<text x="60" y="160" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#b9c6df" text-anchor="start" fill-opacity="1.0">deployed, delivered, scaled, rolled back and torn down. With the receipts.</text>
+<text x="60" y="205" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffa05c" text-anchor="start" fill-opacity="1.0">DELIVERY  ·  no AWS key stored anywhere</text>
+<rect x="60" y="214" width="88" height="34" rx="8" fill="#2a2038" stroke="#ffa05c" stroke-width="1.3"/>
+<text x="104.0" y="236" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#ffe3cf" text-anchor="middle" fill-opacity="1.0">git push</text>
+<line x1="150" y1="231" x2="168" y2="231" stroke="#ffa05c" stroke-width="2" marker-end="url(#head-ffa05c)"/>
+<rect x="172" y="214" width="136" height="34" rx="8" fill="#2a2038" stroke="#ffa05c" stroke-width="1.3"/>
+<text x="240.0" y="236" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#ffe3cf" text-anchor="middle" fill-opacity="1.0">GitHub Actions</text>
+<line x1="310" y1="231" x2="328" y2="231" stroke="#ffa05c" stroke-width="2" marker-end="url(#head-ffa05c)"/>
+<rect x="332" y="214" width="96" height="34" rx="8" fill="#2a2038" stroke="#ffa05c" stroke-width="1.3"/>
+<text x="380.0" y="236" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#ffe3cf" text-anchor="middle" fill-opacity="1.0">OIDC role</text>
+<line x1="430" y1="231" x2="448" y2="231" stroke="#ffa05c" stroke-width="2" marker-end="url(#head-ffa05c)"/>
+<rect x="452" y="214" width="96" height="34" rx="8" fill="#2a2038" stroke="#ffa05c" stroke-width="1.3"/>
+<text x="500.0" y="236" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#ffe3cf" text-anchor="middle" fill-opacity="1.0">ECR image</text>
+<line x1="550" y1="231" x2="568" y2="231" stroke="#ffa05c" stroke-width="2" marker-end="url(#head-ffa05c)"/>
+<rect x="572" y="214" width="80" height="34" rx="8" fill="#2a2038" stroke="#ffa05c" stroke-width="1.3"/>
+<text x="612.0" y="236" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#ffe3cf" text-anchor="middle" fill-opacity="1.0">migrate</text>
+<line x1="654" y1="231" x2="672" y2="231" stroke="#ffa05c" stroke-width="2" marker-end="url(#head-ffa05c)"/>
+<rect x="676" y="214" width="136" height="34" rx="8" fill="#2a2038" stroke="#ffa05c" stroke-width="1.3"/>
+<text x="744.0" y="236" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#ffe3cf" text-anchor="middle" fill-opacity="1.0">rolling deploy</text>
+<line x1="814" y1="231" x2="832" y2="231" stroke="#ffa05c" stroke-width="2" marker-end="url(#head-ffa05c)"/>
+<rect x="836" y="214" width="104" height="34" rx="8" fill="#2a2038" stroke="#ffa05c" stroke-width="1.3"/>
+<text x="888.0" y="236" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#ffe3cf" text-anchor="middle" fill-opacity="1.0">smoke test</text>
+<text x="60" y="283" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#5aa9ff" text-anchor="start" fill-opacity="1.0">RUNTIME  ·  ap-southeast-2, two Availability Zones</text>
+<rect x="60" y="304" width="120" height="62" rx="12" fill="#1d3869" stroke="#5aa9ff" stroke-width="1.5"/>
+<text x="76" y="330" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" fill-opacity="1.0">Browser</text>
+<text x="76" y="352" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">curl / client</text>
+<rect x="260" y="304" width="150" height="62" rx="12" fill="#1d3869" stroke="#5aa9ff" stroke-width="1.5"/>
+<text x="276" y="330" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" fill-opacity="1.0">Load balancer</text>
+<text x="276" y="352" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">ALB, health checks</text>
+<rect x="516" y="292" width="194" height="62" rx="12" fill="#16294a" stroke="#5aa9ff" stroke-width="1.3"/>
+<rect x="508" y="298" width="194" height="62" rx="12" fill="#1a315a" stroke="#5aa9ff" stroke-width="1.3"/>
+<rect x="500" y="304" width="194" height="62" rx="12" fill="#1d3869" stroke="#5aa9ff" stroke-width="1.5"/>
+<text x="516" y="330" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" fill-opacity="1.0">ECS Fargate</text>
+<text x="516" y="352" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">FastAPI, 1 to 3 tasks</text>
+<rect x="790" y="304" width="170" height="62" rx="12" fill="#1d3869" stroke="#5aa9ff" stroke-width="1.5"/>
+<text x="806" y="330" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" fill-opacity="1.0">PostgreSQL</text>
+<text x="806" y="352" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">RDS, private subnets</text>
+<line x1="182" y1="335" x2="256" y2="335" stroke="#5aa9ff" stroke-width="2" marker-end="url(#head-5aa9ff)"/>
+<line x1="412" y1="335" x2="496" y2="335" stroke="#5aa9ff" stroke-width="2" marker-end="url(#head-5aa9ff)"/>
+<line x1="704" y1="335" x2="786" y2="335" stroke="#5aa9ff" stroke-width="2" marker-end="url(#head-5aa9ff)"/>
+<rect x="990" y="292" width="150" height="17" rx="0" fill="none" stroke="none" stroke-width="1.5"/>
+<rect x="980" y="292" width="160" height="17" rx="8" fill="#13223f" stroke="#3b5688" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="990" y="305" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#c4d1ea" text-anchor="start" fill-opacity="1.0">S3 uploads</text>
+<rect x="990" y="313" width="150" height="17" rx="0" fill="none" stroke="none" stroke-width="1.5"/>
+<rect x="980" y="313" width="160" height="17" rx="8" fill="#13223f" stroke="#3b5688" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="990" y="326" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#c4d1ea" text-anchor="start" fill-opacity="1.0">Secrets Manager</text>
+<rect x="990" y="334" width="150" height="17" rx="0" fill="none" stroke="none" stroke-width="1.5"/>
+<rect x="980" y="334" width="160" height="17" rx="8" fill="#13223f" stroke="#3b5688" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="990" y="347" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#c4d1ea" text-anchor="start" fill-opacity="1.0">CloudWatch + alarms</text>
+<rect x="990" y="355" width="150" height="17" rx="0" fill="none" stroke="none" stroke-width="1.5"/>
+<rect x="980" y="355" width="160" height="17" rx="8" fill="#13223f" stroke="#3b5688" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="990" y="368" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#c4d1ea" text-anchor="start" fill-opacity="1.0">Autoscaling 50% CPU</text>
+<rect x="60" y="394" width="200" height="106" rx="14" fill="#101d38" stroke="#2a4272" stroke-width="1.2"/>
+<text x="78" y="438" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" fill-opacity="1.0">61</text>
+<text x="78" y="463" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">resources, all defined</text>
+<text x="78" y="481" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">in Terraform</text>
+<rect x="280" y="394" width="200" height="106" rx="14" fill="#101d38" stroke="#2a4272" stroke-width="1.2"/>
+<text x="298" y="438" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" fill-opacity="1.0">0</text>
+<text x="298" y="463" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">AWS keys stored,</text>
+<text x="298" y="481" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">GitHub OIDC instead</text>
+<rect x="500" y="394" width="200" height="106" rx="14" fill="#101d38" stroke="#2a4272" stroke-width="1.2"/>
+<text x="518" y="438" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" fill-opacity="1.0">1 → 3</text>
+<text x="518" y="463" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">tasks under load,</text>
+<text x="518" y="481" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">29 → 89 req/s</text>
+<rect x="720" y="394" width="200" height="106" rx="14" fill="#101d38" stroke="#2a4272" stroke-width="1.2"/>
+<text x="738" y="438" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" fill-opacity="1.0">167 s</text>
+<text x="738" y="463" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">for ECS to stop a bad release</text>
+<text x="738" y="481" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">and roll it back</text>
+<rect x="940" y="394" width="200" height="106" rx="14" fill="#101d38" stroke="#2a4272" stroke-width="1.2"/>
+<text x="958" y="438" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#ffffff" text-anchor="start" fill-opacity="1.0">2 / 2</text>
+<text x="958" y="463" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">sessions destroyed</text>
+<text x="958" y="481" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#a9bbdb" text-anchor="start" fill-opacity="1.0">after use</text>
+</svg>

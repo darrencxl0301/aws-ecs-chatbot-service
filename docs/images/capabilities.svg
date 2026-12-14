@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 486" width="1200" height="486" role="img" aria-label="Capability map: built, planned, design only and coursework">
+<rect x="0" y="0" width="1200" height="486" rx="16" fill="#ffffff" stroke="#e4e7ec" stroke-width="1"/>
+<text x="28" y="42" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="#191919" text-anchor="start" fill-opacity="1.0">What is built here, and what is only coursework</text>
+<rect x="28" y="66" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="28" y="66" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="48" y="96" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Networking</text>
+<text x="48" y="118" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">VPC, subnets, SG chain</text>
+<rect x="260" y="66" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="260" y="66" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="280" y="96" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Containers</text>
+<text x="280" y="118" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">ECR and ECS Fargate</text>
+<rect x="492" y="66" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="492" y="66" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="512" y="96" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Load balancing</text>
+<text x="512" y="118" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">ALB with health checks</text>
+<rect x="724" y="66" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="724" y="66" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="744" y="96" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Database</text>
+<text x="744" y="118" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">RDS PostgreSQL, private</text>
+<rect x="956" y="66" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="956" y="66" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="976" y="96" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Object storage</text>
+<text x="976" y="118" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">S3 through the task role</text>
+<rect x="28" y="156" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="28" y="156" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="48" y="186" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Secrets and IAM</text>
+<text x="48" y="208" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">Secrets Manager, least privilege</text>
+<rect x="260" y="156" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="260" y="156" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="280" y="186" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Infrastructure as code</text>
+<text x="280" y="208" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">Terraform, 61 resources</text>
+<rect x="492" y="156" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="492" y="156" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="512" y="186" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">CI/CD</text>
+<text x="512" y="208" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">GitHub Actions through OIDC</text>
+<rect x="724" y="156" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="724" y="156" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="744" y="186" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Autoscaling</text>
+<text x="744" y="208" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">1 to 3 tasks, measured</text>
+<rect x="956" y="156" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="956" y="156" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="976" y="186" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Automatic rollback</text>
+<text x="976" y="208" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">circuit breaker, demonstrated</text>
+<rect x="28" y="246" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="28" y="246" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="48" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Monitoring</text>
+<text x="48" y="298" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">dashboard and 7 alarms</text>
+<rect x="260" y="246" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="260" y="246" width="7" height="74" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="280" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Cost control</text>
+<text x="280" y="298" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">destroyed after every session</text>
+<rect x="492" y="246" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="492" y="246" width="7" height="74" rx="3" fill="#7a808c" stroke="none" stroke-width="1.5"/>
+<text x="512" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Database roles</text>
+<text x="512" y="298" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">app role cannot run DDL</text>
+<rect x="724" y="246" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="724" y="246" width="7" height="74" rx="3" fill="#7a808c" stroke="none" stroke-width="1.5"/>
+<text x="744" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Restore drill</text>
+<text x="744" y="298" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">point-in-time, timed</text>
+<rect x="956" y="246" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="956" y="246" width="7" height="74" rx="3" fill="#7a808c" stroke="none" stroke-width="1.5"/>
+<text x="976" y="276" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Query tuning</text>
+<text x="976" y="298" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">EXPLAIN before and after</text>
+<rect x="28" y="336" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="28" y="336" width="7" height="74" rx="3" fill="#c27d00" stroke="none" stroke-width="1.5"/>
+<text x="48" y="366" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Multi-AZ database</text>
+<text x="48" y="388" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">design only, not deployed</text>
+<rect x="260" y="336" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="260" y="336" width="7" height="74" rx="3" fill="#6a4ce2" stroke="none" stroke-width="1.5"/>
+<text x="280" y="366" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">VPC peering, VPN</text>
+<text x="280" y="388" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">Transit Gateway, Direct Connect</text>
+<rect x="492" y="336" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="492" y="336" width="7" height="74" rx="3" fill="#6a4ce2" stroke="none" stroke-width="1.5"/>
+<text x="512" y="366" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Serverless</text>
+<text x="512" y="388" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">Lambda, API Gateway</text>
+<rect x="724" y="336" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="724" y="336" width="7" height="74" rx="3" fill="#6a4ce2" stroke="none" stroke-width="1.5"/>
+<text x="744" y="366" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">Caching, queues</text>
+<text x="744" y="388" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">CloudFront, ElastiCache, SQS</text>
+<rect x="956" y="336" width="216" height="74" rx="10" fill="#fafbfc" stroke="#e4e7ec" stroke-width="1"/>
+<rect x="956" y="336" width="7" height="74" rx="3" fill="#6a4ce2" stroke="none" stroke-width="1.5"/>
+<text x="976" y="366" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#191919" text-anchor="start" fill-opacity="1.0">EC2, Beanstalk</text>
+<text x="976" y="388" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#666666" text-anchor="start" fill-opacity="1.0">Fargate was chosen instead</text>
+<rect x="28" y="449" width="14" height="14" rx="3" fill="#0a7d2c" stroke="none" stroke-width="1.5"/>
+<text x="50" y="461" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#191919" text-anchor="start" fill-opacity="1.0">BUILT HERE, WITH EVIDENCE</text>
+<rect x="262.5" y="449" width="14" height="14" rx="3" fill="#7a808c" stroke="none" stroke-width="1.5"/>
+<text x="284.5" y="461" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#191919" text-anchor="start" fill-opacity="1.0">PLANNED</text>
+<rect x="365.6" y="449" width="14" height="14" rx="3" fill="#c27d00" stroke="none" stroke-width="1.5"/>
+<text x="387.6" y="461" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#191919" text-anchor="start" fill-opacity="1.0">DESIGN ONLY</text>
+<rect x="497.90000000000003" y="449" width="14" height="14" rx="3" fill="#6a4ce2" stroke="none" stroke-width="1.5"/>
+<text x="519.9000000000001" y="461" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#191919" text-anchor="start" fill-opacity="1.0">COURSEWORK, NOT BUILT HERE</text>
+</svg>

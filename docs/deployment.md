@@ -140,7 +140,7 @@ Both are done against the live environment, then captured with a screenshot.
 **Autoscaling.** The service scales between 1 and 3 tasks to keep average CPU near 50 percent. Generate load for ten minutes and watch the task count:
 
 ```bash
-python3 scripts/load_test.py --url http://$(terraform -chdir=infrastructure/terraform output -raw alb_dns_name) --duration 600 --concurrency 60
+python3 scripts/load_test.py --url http://$(terraform -chdir=infrastructure/terraform output -raw alb_dns_name) --duration 600 --concurrency 40
 ```
 
 It prints a progress line every 10 seconds, including `tasks running/desired`. Capture the ECS service (tasks going from 1 to more), the CloudWatch dashboard (CPU and request count) and, if they fire, the alarm emails. Scale-in happens many minutes after the load stops, so it is not waited for.

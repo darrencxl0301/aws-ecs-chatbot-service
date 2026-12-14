@@ -17,8 +17,11 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
+# async on purpose: it runs on the event loop, not in the worker thread pool that the blocking
+# database routes share, so a flood of /chat requests cannot queue the load balancer's check behind
+# them and get a healthy task replaced.
 @router.get("/healthz")
-def healthz() -> dict[str, str]:
+async def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
